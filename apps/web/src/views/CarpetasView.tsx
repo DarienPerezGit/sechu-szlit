@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { ArrowUpDown, Check, ChevronDown, FolderOpen, UserRoundCog } from "lucide-react";
+import { ArrowUpDown, Check, ChevronDown, FolderOpen, KanbanSquare, List, UserRoundCog } from "lucide-react";
 import { ApiError } from "../lib/api";
 import {
   ETIQUETA_ORDEN,
@@ -22,11 +22,22 @@ import { toYmd } from "../lib/format";
 import { nombreDe } from "../lib/persona";
 import { hrefDe, navegar } from "../lib/router";
 import { useCarpetas } from "../components/carpetas-context";
-import { Button, EmptyState, MenuButton, Tabs } from "../components/primitives";
+import { Button, EmptyState, Icon, MenuButton, Segmented, Tabs } from "../components/primitives";
 import { ErrorBox, Loading, errorMessage, useApp, useAsync } from "../components/ui";
 import { CarpetaDetalle } from "./CarpetaDetalle";
 import { CarpetasTabla, Paginacion } from "./carpetas/CarpetasTabla";
 import { FiltrosChips, FiltrosPopover } from "./carpetas/FiltrosPopover";
+import { Tablero } from "./carpetas/Tablero";
+
+type Modo = "lista" | "tablero";
+const CLAVE_MODO = "sechub.carpetas.modo";
+function leerModo(): Modo {
+  try {
+    return window.localStorage.getItem(CLAVE_MODO) === "tablero" ? "tablero" : "lista";
+  } catch {
+    return "lista";
+  }
+}
 
 const sumarDias = (base: Date, dias: number) => new Date(base.getFullYear(), base.getMonth(), base.getDate() + dias);
 
@@ -61,6 +72,15 @@ export function CarpetasView({
   const [orden, setOrden] = useState<Orden>("modificacion");
   const [pagina, setPagina] = useState(1);
   const [seleccion, setSeleccion] = useState<Set<string>>(new Set());
+  const [modo, setModoState] = useState<Modo>(leerModo);
+  const setModo = (m: Modo) => {
+    setModoState(m);
+    try {
+      window.localStorage.setItem(CLAVE_MODO, m);
+    } catch {
+      /* preferencia no persistida */
+    }
+  };
   const [abierta, setAbierta] = useState<string | null>(abrirId);
   useEffect(() => setAbierta(abrirId), [abrirId]);
 
@@ -120,6 +140,15 @@ export function CarpetasView({
           <FiltrosPopover filtros={filtros} onChange={cambiarFiltros} />
         </div>
         <div className="toolbar__end">
+          <Segmented
+            label="Vista"
+            value={modo}
+            onChange={setModo}
+            items={[
+              { id: "lista", label: <><Icon as={List} label="Lista" /></> },
+              { id: "tablero", label: <><Icon as={KanbanSquare} label="Tablero" /></> },
+            ]}
+          />
           <span className="toolbar__label hide-sm">Ordenar por</span>
           <MenuButton
             label="Ordenar por"
@@ -141,7 +170,7 @@ export function CarpetasView({
       </div>
       <FiltrosChips filtros={filtros} onChange={cambiarFiltros} />
 
-      {perfil === "titular" && seleccion.size > 0 && (
+      {modo === "lista" && perfil === "titular" && seleccion.size > 0 && (
         <BarraMasiva
           ids={[...seleccion]}
           carpetas={carpetas ?? []}
@@ -190,7 +219,20 @@ export function CarpetasView({
         </div>
       )}
 
-      {lista.length > 0 && (
+      {lista.length > 0 && modo === "tablero" && (
+        <Tablero
+          carpetas={lista}
+          proximas={proximas}
+          onAbrir={abrir}
+          onAbrirPagina={abrirPagina}
+          onMovida={() => {
+            recargar();
+            recargarAudiencias();
+          }}
+        />
+      )}
+
+      {lista.length > 0 && modo === "lista" && (
         <>
           <CarpetasTabla
             carpetas={pag.items}

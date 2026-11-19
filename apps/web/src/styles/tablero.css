@@ -1,0 +1,120 @@
+/* ================= Tablero por sector (ref. 1) ================= */
+.tablero {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(216px, 1fr);
+  gap: 10px;
+  overflow-x: auto;
+  padding-bottom: 8px;
+  align-items: start;
+}
+.tablero.is-dragging { user-select: none; cursor: grabbing; }
+
+.kcol {
+  display: flex; flex-direction: column; gap: 8px;
+  min-height: 200px;
+  padding: 0 0 8px;
+  border-radius: var(--r-card);
+  transition: background var(--dur-fast) var(--ease-out), opacity var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
+}
+.kcol.is-over { background: var(--subtle); box-shadow: inset 0 0 0 1.5px var(--border-strong); }
+.kcol.is-dimmed { opacity: 0.55; }
+
+/* Encabezado tintado con contador (SOURCED 20, IN PROGRESS 20) */
+.kcol__head {
+  display: flex; align-items: center; justify-content: space-between;
+  height: 36px; padding: 0 8px 0 12px;
+  border-radius: var(--r-card);
+  border: 1px solid rgba(24, 24, 27, 0.05);
+}
+.kcol--comunicaciones .kcol__head { background: var(--col-comunicaciones); }
+.kcol--seclo .kcol__head { background: var(--col-seclo); }
+.kcol--redaccion .kcol__head { background: var(--col-redaccion); }
+.kcol--procesal .kcol__head { background: var(--col-procesal); }
+.kcol--verticales .kcol__head { background: var(--col-verticales); }
+.kcol__titulo { font-size: 12px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-2); }
+.kcol__count {
+  min-width: 22px; padding: 0 6px;
+  font-size: 11px; font-weight: 600; line-height: 20px; text-align: center;
+  color: var(--text-2); background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-pill);
+}
+.kcol__lista { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.kcol__vacia {
+  padding: 20px 12px;
+  font-size: 13px; color: var(--text-3); text-align: center;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--r-card);
+}
+
+/* ---------- Card ---------- */
+.kitem { position: relative; }
+.kitem__abrir {
+  position: absolute; inset: 0; z-index: 1;
+  width: 100%; min-height: 0; padding: 0;
+  background: transparent; border: 0; border-radius: var(--r-card);
+  cursor: pointer;
+}
+.kitem__abrir:hover:not(:disabled) { background: transparent; }
+.kitem__abrir:active:not(:disabled) { transform: none; }
+.kitem__abrir:focus-visible { outline-offset: 0; }
+.kitem__menu { position: absolute; top: 34px; right: 6px; z-index: 2; opacity: 0; transition: opacity var(--dur-fast) var(--ease-out); }
+.kitem:hover .kitem__menu, .kitem:focus-within .kitem__menu { opacity: 1; }
+.kitem.is-origen .kcard { opacity: 0.35; border-style: dashed; box-shadow: none; }
+
+.kcard {
+  display: flex; flex-direction: column; gap: 6px;
+  padding: 12px 12px 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+  box-shadow: var(--shadow-sm);
+  transition: border-color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
+}
+.kitem:hover .kcard { border-color: var(--border-strong); }
+.kcard.is-movible { cursor: grab; }
+.kcard__top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.kcard__top .caratula__titulo {
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  overflow: hidden; white-space: normal; line-height: 1.35;
+}
+.kcard__demandada { font-size: 12px; color: var(--text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kcard__foot {
+  display: flex; align-items: center; gap: 8px;
+  margin-top: 4px; padding-top: 8px;
+  border-top: 1px solid var(--border);
+  font-size: 12px; color: var(--text-3);
+}
+.kcard__prox { display: inline-flex; align-items: center; gap: 4px; }
+.kcard__prox.is-pronto { color: var(--alerta); font-weight: 500; }
+.kcard__counters { display: inline-flex; gap: 8px; margin-left: auto; }
+.kcard__counter { display: inline-flex; align-items: center; gap: 4px; }
+
+/* Card que sigue al puntero: levantada, sin inclinación */
+.kghost {
+  position: fixed; top: 0; left: 0; z-index: 500;
+  pointer-events: none;
+  will-change: transform;
+}
+.kghost .kcard {
+  box-shadow: 0 16px 32px -8px rgba(24, 24, 27, 0.22), 0 4px 8px rgba(24, 24, 27, 0.08);
+  border-color: var(--border-strong);
+  scale: 1.02;
+  cursor: grabbing;
+}
+
+@media (max-width: 767px) {
+  .tablero {
+    grid-auto-columns: 82%;
+    scroll-snap-type: x mandatory;
+    margin: 0 -16px;
+    padding: 0 16px 8px;
+    scroll-padding: 0 16px;
+  }
+  .kcol { scroll-snap-align: start; }
+  .kitem__menu { opacity: 1; }
+}
+@media (hover: none) { .kitem__menu { opacity: 1; } }
+
+.kcard .caratula__expte, .kcard__prox { white-space: nowrap; }
