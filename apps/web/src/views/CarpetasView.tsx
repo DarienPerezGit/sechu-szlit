@@ -57,9 +57,12 @@ export function useProximasAudiencias() {
 export function CarpetasView({
   sectorCodigo = null,
   abrirId = null,
+  inicial,
 }: {
   sectorCodigo?: string | null;
   abrirId?: string | null;
+  /** Filtros que llegan por URL desde el inicio: ?responsable=<id>&estado=<codigo>&vista=semana */
+  inicial?: { responsable?: string | null; estado?: string | null; vista?: string | null };
 }) {
   const app = useApp();
   const { catalogos, perfil, userId } = app;
@@ -67,7 +70,12 @@ export function CarpetasView({
   const { proximas, reload: recargarAudiencias } = useProximasAudiencias();
 
   const sectorId = catalogos.sectores.find((s) => s.codigo === sectorCodigo)?.id ?? null;
-  const [filtrosLocales, setFiltrosLocales] = useState<Omit<Filtros, "sectorId">>(FILTROS_VACIOS);
+  const [filtrosLocales, setFiltrosLocales] = useState<Omit<Filtros, "sectorId">>(() => ({
+    ...FILTROS_VACIOS,
+    responsableId: inicial?.responsable ?? null,
+    estadoId: catalogos.estadosCaso.find((e) => e.codigo === inicial?.estado)?.id ?? null,
+    vista: inicial?.vista === "semana" || inicial?.vista === "mias" ? inicial.vista : "todas",
+  }));
   const filtros: Filtros = { ...filtrosLocales, sectorId };
   const [orden, setOrden] = useState<Orden>("modificacion");
   const [pagina, setPagina] = useState(1);

@@ -7,8 +7,7 @@ import { AudienciaForm } from "../components/AudienciaForm";
 import { useCarpetas } from "../components/carpetas-context";
 import { Button, IconButton, Segmented } from "../components/primitives";
 import { ErrorBox, Loading, puedeReasignarAudiencia, useApp, useAsync } from "../components/ui";
-import { CarpetaDetalle } from "./CarpetaDetalle";
-import { EditarAudienciaModal, EventoPopover, VincularAudienciaModal } from "./calendario/EventoPopover";
+import { InteraccionesAudiencia } from "./calendario/EventoPopover";
 import { Agenda, GrillaHoras, GrillaMes } from "./calendario/Grillas";
 import { Calendarios, MiniMes, ProximasAudiencias } from "./calendario/PanelCalendario";
 
@@ -49,10 +48,7 @@ export function CalendarioView() {
   const mini = useAsync(() => fetchAudienciasRango(rangoMini.desde, rangoMini.hasta), [rangoMini.desde, rangoMini.hasta]);
 
   const [abierto, setAbierto] = useState<{ audiencia: Audiencia; anchor: HTMLElement } | null>(null);
-  const [editando, setEditando] = useState<Audiencia | null>(null);
-  const [vinculando, setVinculando] = useState<Audiencia | null>(null);
   const [nueva, setNueva] = useState(false);
-  const [carpetaAbierta, setCarpetaAbierta] = useState<string | null>(null);
 
   const conocidos = useMemo(() => new Set(abogados.map((m) => m.id)), [abogados]);
   const filtrar = (lista: Audiencia[] | undefined) =>
@@ -134,45 +130,7 @@ export function CalendarioView() {
         {filtraPorAbogado && abogados.length > 1 && <Calendarios abogados={abogados} visibles={visibles} onCambio={setVisibles} />}
       </aside>
 
-      {abierto && (
-        <EventoPopover
-          audiencia={abierto.audiencia}
-          anchor={abierto.anchor}
-          onClose={() => setAbierto(null)}
-          onVerCarpeta={(id) => {
-            setAbierto(null);
-            setCarpetaAbierta(id);
-          }}
-          onEditar={(a) => {
-            setAbierto(null);
-            setEditando(a);
-          }}
-          onVincular={(a) => {
-            setAbierto(null);
-            setVinculando(a);
-          }}
-        />
-      )}
-      {editando && (
-        <EditarAudienciaModal
-          audiencia={editando}
-          onClose={() => setEditando(null)}
-          onSaved={() => {
-            setEditando(null);
-            recargar();
-          }}
-        />
-      )}
-      {vinculando && (
-        <VincularAudienciaModal
-          audiencia={vinculando}
-          onClose={() => setVinculando(null)}
-          onSaved={() => {
-            setVinculando(null);
-            recargar();
-          }}
-        />
-      )}
+      <InteraccionesAudiencia abierto={abierto} onCerrar={() => setAbierto(null)} onCambio={recargar} />
       {nueva && (
         <AudienciaForm
           fechaInicial={vista === "dia" ? toYmd(cursor) : undefined}
@@ -180,15 +138,6 @@ export function CalendarioView() {
           onClose={() => setNueva(false)}
           onSaved={() => {
             setNueva(false);
-            recargar();
-          }}
-        />
-      )}
-      {carpetaAbierta && (
-        <CarpetaDetalle
-          id={carpetaAbierta}
-          onClose={() => {
-            setCarpetaAbierta(null);
             recargar();
           }}
         />

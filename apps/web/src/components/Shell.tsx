@@ -251,10 +251,19 @@ export function Shell({ user, onLogout }: { user: MeUser; onLogout: () => void }
           {ctx && (
             <AppContext.Provider value={ctx}>
               <CarpetasContext.Provider value={carpetasCtx}>
-                {seccion === "inicio" && <InicioView irA={(s) => navegar(hrefDe(s))} />}
+                {seccion === "inicio" && <InicioView />}
                 {seccion === "carpetas" && ruta.carpetaId && <CarpetaPagina key={ruta.carpetaId} id={ruta.carpetaId} />}
                 {seccion === "carpetas" && !ruta.carpetaId && (
-                  <CarpetasView sectorCodigo={sectorActivo} abrirId={ruta.query.get("abrir")} />
+                  <CarpetasView
+                    key={["responsable", "estado", "vista"].map((k) => ruta.query.get(k)).join("|")}
+                    sectorCodigo={sectorActivo}
+                    abrirId={ruta.query.get("abrir")}
+                    inicial={{
+                      responsable: ruta.query.get("responsable"),
+                      estado: ruta.query.get("estado"),
+                      vista: ruta.query.get("vista"),
+                    }}
+                  />
                 )}
                 {seccion === "calendario" && <CalendarioView />}
                 {seccion === "actas" && <ActasView />}

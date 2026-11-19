@@ -14,6 +14,7 @@ import {
   puedeVerCarpeta,
   useApp,
 } from "../../components/ui";
+import { CarpetaDetalle } from "../CarpetaDetalle";
 
 /** Detalle de una audiencia en popover (ref. 3), con acciones según permisos. */
 export function EventoPopover({
@@ -265,5 +266,75 @@ export function VincularAudienciaModal({ audiencia: a, onClose, onSaved }: { aud
         </div>
       </div>
     </Modal>
+  );
+}
+
+/**
+ * Popover de una audiencia más sus modales (editar, vincular) y el panel de la carpeta.
+ * Lo usan el calendario y el inicio.
+ */
+export function InteraccionesAudiencia({
+  abierto,
+  onCerrar,
+  onCambio,
+}: {
+  abierto: { audiencia: Audiencia; anchor: HTMLElement } | null;
+  onCerrar: () => void;
+  onCambio: () => void;
+}) {
+  const [editando, setEditando] = useState<Audiencia | null>(null);
+  const [vinculando, setVinculando] = useState<Audiencia | null>(null);
+  const [carpetaAbierta, setCarpetaAbierta] = useState<string | null>(null);
+  return (
+    <>
+      {abierto && (
+        <EventoPopover
+          audiencia={abierto.audiencia}
+          anchor={abierto.anchor}
+          onClose={onCerrar}
+          onVerCarpeta={(id) => {
+            onCerrar();
+            setCarpetaAbierta(id);
+          }}
+          onEditar={(a) => {
+            onCerrar();
+            setEditando(a);
+          }}
+          onVincular={(a) => {
+            onCerrar();
+            setVinculando(a);
+          }}
+        />
+      )}
+      {editando && (
+        <EditarAudienciaModal
+          audiencia={editando}
+          onClose={() => setEditando(null)}
+          onSaved={() => {
+            setEditando(null);
+            onCambio();
+          }}
+        />
+      )}
+      {vinculando && (
+        <VincularAudienciaModal
+          audiencia={vinculando}
+          onClose={() => setVinculando(null)}
+          onSaved={() => {
+            setVinculando(null);
+            onCambio();
+          }}
+        />
+      )}
+      {carpetaAbierta && (
+        <CarpetaDetalle
+          id={carpetaAbierta}
+          onClose={() => {
+            setCarpetaAbierta(null);
+            onCambio();
+          }}
+        />
+      )}
+    </>
   );
 }
