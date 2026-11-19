@@ -7,7 +7,7 @@ import { Icon, Kbd } from "./primitives";
 const normalizar = (s: string) =>
   s
     .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
+    .replace(/\p{Diacritic}/gu, "")
     .toLowerCase();
 
 /** Busca por carátula, expediente o demandada (sin distinguir acentos ni mayúsculas). */

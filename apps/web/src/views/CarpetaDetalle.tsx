@@ -15,7 +15,7 @@ import {
 import { fmtDate, fmtDateTime, fmtHora } from "../lib/format";
 import { nombreDe } from "../lib/persona";
 import { hrefDe, navegar } from "../lib/router";
-import { tonoEstadoAudiencia, tonoTipoActa } from "../lib/tonos";
+import { etiquetaEstadoAudiencia, tonoEstadoAudiencia, tonoTipoActa } from "../lib/tonos";
 import { AudienciaForm } from "../components/AudienciaForm";
 import { useCarpetas } from "../components/carpetas-context";
 import {
@@ -304,6 +304,10 @@ function Resumen({ carpeta: c, proxima, onCambio }: { carpeta: Carpeta; proxima:
         <dd className="num">{fmtDate(c.createdAt.slice(0, 10))}</dd>
         <dt>Última modificación</dt>
         <dd className="num">{fmtDateTime(c.updatedAt)}</dd>
+        <dt>Versión</dt>
+        <dd className="num" title="Sube con cada cambio; evita que dos personas se pisen">
+          {c.version}
+        </dd>
       </dl>
     </div>
   );
@@ -356,7 +360,7 @@ function AudienciasCarpeta({
                 </strong>
                 <TipoChip nombre={a.tipoNombre} size="sm" />
                 <Pill tono={tonoEstadoAudiencia(a.estado)} size="sm">
-                  {a.estado.replace("_", " ")}
+                  {etiquetaEstadoAudiencia(a.estado)}
                 </Pill>
               </span>
               <span className="item__meta">

@@ -48,6 +48,12 @@ export function tonoEstadoAudiencia(estado: string): Tono {
   }
 }
 
+/** "sin_acuerdo" → "Sin acuerdo". */
+export function etiquetaEstadoAudiencia(estado: string): string {
+  const t = estado.replace(/_/g, " ");
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+
 export const TIPOS_AUDIENCIA = ["seclo", "judicial", "accidente", "comunicacion", "mediacion", "consulta"] as const;
 export type TipoAudienciaCodigo = (typeof TIPOS_AUDIENCIA)[number];
 
@@ -55,7 +61,7 @@ export type TipoAudienciaCodigo = (typeof TIPOS_AUDIENCIA)[number];
 export function codigoTipoAudiencia(nombre: string | null | undefined): TipoAudienciaCodigo {
   const n = (nombre ?? "")
     .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
+    .replace(/\p{Diacritic}/gu, "")
     .toLowerCase();
   return (TIPOS_AUDIENCIA as readonly string[]).includes(n) ? (n as TipoAudienciaCodigo) : "consulta";
 }
