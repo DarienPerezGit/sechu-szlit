@@ -5,6 +5,9 @@ import {
   fetchEquipoCompleto,
   type MiembroEquipo,
 } from "../lib/domain";
+import { UserPlus, Users } from "lucide-react";
+import { nombreDe } from "../lib/persona";
+import { Button, EmptyState, Persona, Pill } from "../components/primitives";
 import { ErrorBox, Loading, Modal, PERFIL_LABEL, errorMessage, useApp, useAsync } from "../components/ui";
 
 type PerfilElegido = "titular" | "abogado" | "asistente";
@@ -41,75 +44,114 @@ export function EquipoView() {
     }
   }
 
+  const filas = equipo.data ?? [];
+  const select = (m: MiembroEquipo) => {
+    const actual = perfilDe(m);
+    return (
+      <select
+        aria-label={`Perfil de ${m.email}`}
+        value={actual ?? ""}
+        disabled={guardando === m.id || m.activo === false}
+        onChange={(e) => {
+          const nuevo = e.target.value as PerfilElegido;
+          cambiar(m, comoSeGuarda(nuevo), `${nombreDe(m.email)} ahora es ${PERFIL_LABEL[nuevo].toLowerCase()}`);
+        }}
+      >
+        {actual === null && <option value="">Sin perfil</option>}
+        <option value="titular">{PERFIL_LABEL.titular}</option>
+        <option value="abogado">{PERFIL_LABEL.abogado}</option>
+        <option value="asistente">{PERFIL_LABEL.asistente}</option>
+      </select>
+    );
+  };
+  const accion = (m: MiembroEquipo) =>
+    m.activo === false ? (
+      <Button size="sm" disabled={guardando === m.id} onClick={() => cambiar(m, { activo: true }, `${nombreDe(m.email)} volvió a estar activo`)}>
+        Reactivar
+      </Button>
+    ) : (
+      <Button size="sm" variant="danger" disabled={guardando === m.id} onClick={() => cambiar(m, { activo: false }, `${nombreDe(m.email)} fue dado de baja`)}>
+        Dar de baja
+      </Button>
+    );
+  const estado = (m: MiembroEquipo) =>
+    m.activo === false ? <Pill tono="neutral">Dado de baja</Pill> : <Pill tono="conciliado">Activo</Pill>;
+
   return (
-    <section aria-label="Equipo">
-      <div className="row-flex section-head">
-        <p className="hint">
-          Quién trabaja en el estudio y con qué perfil. El abogado ve sus carpetas, el asistente ve todo y vincula
-          actas, y el titular además administra el equipo.
+    <section aria-label="Equipo" className="equipo">
+      <div className="toolbar">
+        <p className="ayuda">
+          El abogado ve sus carpetas, el asistente ve todo y vincula actas, y el titular además administra el equipo.
         </p>
-        <button type="button" className="primary" onClick={() => setCreando(true)}>
-          ➕ Dar de alta
-        </button>
+        <Button size="sm" icon={UserPlus} onClick={() => setCreando(true)}>
+          Dar de alta
+        </Button>
       </div>
 
-      {error && <div className="error-box">{error}</div>}
+      {error && (
+        <div className="notice notice--error" role="alert">
+          {error}
+        </div>
+      )}
       {equipo.error ? <ErrorBox error={equipo.error} onRetry={equipo.reload} /> : null}
       {!equipo.data && !equipo.error && <Loading />}
+      {equipo.data && filas.length === 0 && (
+        <div className="table-card">
+          <EmptyState icon={Users} title="Todavía no hay integrantes" />
+        </div>
+      )}
 
-      {equipo.data && (
-        <table className="tabla">
-          <thead>
-            <tr>
-              <th scope="col">Integrante</th>
-              <th scope="col">Perfil</th>
-              <th scope="col">Estado</th>
-              <th scope="col"><span className="sr-only">Acciones</span></th>
-            </tr>
-          </thead>
-          <tbody>
-            {equipo.data.map((m) => {
-              const actual = perfilDe(m);
-              const ocupado = guardando === m.id;
-              return (
-                <tr key={m.id} className={m.activo === false ? "inactivo" : undefined}>
-                  <td>
-                    {m.email}
-                    {m.id === userId && <span className="small muted"> (vos)</span>}
-                  </td>
-                  <td>
-                    <select
-                      aria-label={`Perfil de ${m.email}`}
-                      value={actual ?? ""}
-                      disabled={ocupado || m.activo === false}
-                      onChange={(e) => {
-                        const nuevo = e.target.value as PerfilElegido;
-                        cambiar(m, comoSeGuarda(nuevo), `${m.email} ahora es ${PERFIL_LABEL[nuevo].toLowerCase()}`);
-                      }}
-                    >
-                      {actual === null && <option value="">Sin perfil</option>}
-                      <option value="titular">{PERFIL_LABEL.titular}</option>
-                      <option value="abogado">{PERFIL_LABEL.abogado}</option>
-                      <option value="asistente">{PERFIL_LABEL.asistente}</option>
-                    </select>
-                  </td>
-                  <td>{m.activo === false ? "Dado de baja" : "Activo"}</td>
-                  <td>
-                    {m.activo === false ? (
-                      <button type="button" className="btn-sm" disabled={ocupado} onClick={() => cambiar(m, { activo: true }, `${m.email} volvió a estar activo`)}>
-                        Reactivar
-                      </button>
-                    ) : (
-                      <button type="button" className="btn-sm danger" disabled={ocupado} onClick={() => cambiar(m, { activo: false }, `${m.email} fue dado de baja`)}>
-                        Dar de baja
-                      </button>
-                    )}
-                  </td>
+      {filas.length > 0 && (
+        <>
+          <div className="table-card">
+            <table className="data-table data-table--estatica">
+              <thead>
+                <tr>
+                  <th scope="col">Integrante</th>
+                  <th scope="col">Perfil</th>
+                  <th scope="col">Estado</th>
+                  <th scope="col">
+                    <span className="sr-only">Acciones</span>
+                  </th>
                 </tr>
-              );
-            })}
-          </tbody>
-        </table>
+              </thead>
+              <tbody>
+                {filas.map((m) => (
+                  <tr key={m.id} className={m.activo === false ? "is-inactivo" : undefined}>
+                    <td>
+                      <span className="integrante">
+                        <Persona email={m.email} size="md" sufijo={m.id === userId ? "(vos)" : undefined} />
+                        <span className="integrante__email">{m.email}</span>
+                      </span>
+                    </td>
+                    <td className="col-select">{select(m)}</td>
+                    <td>{estado(m)}</td>
+                    <td className="col-accion">{accion(m)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <ul className="carpeta-cards" aria-label="Integrantes">
+            {filas.map((m) => (
+              <li key={m.id}>
+                <div className="carpeta-card equipo-card">
+                  <span className="carpeta-card__top">
+                    <span className="integrante">
+                      <Persona email={m.email} size="md" sufijo={m.id === userId ? "(vos)" : undefined} />
+                      <span className="integrante__email">{m.email}</span>
+                    </span>
+                    {estado(m)}
+                  </span>
+                  <span className="equipo-card__acciones">
+                    {select(m)}
+                    {accion(m)}
+                  </span>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </>
       )}
 
       {creando && (
@@ -152,23 +194,21 @@ function AltaIntegrante({ onClose, onCreated }: { onClose: () => void; onCreated
       onClose={onClose}
       footer={
         <>
-          <button type="button" onClick={onClose}>
-            Cancelar
-          </button>
-          <button type="submit" form="form-alta" className="primary" disabled={saving || !email || password.length < 8}>
+          <Button onClick={onClose}>Cancelar</Button>
+          <Button type="submit" form="form-alta" variant="primary" disabled={saving || !email || password.length < 8}>
             {saving ? "Creando cuenta…" : "Dar de alta"}
-          </button>
+          </Button>
         </>
       }
     >
-      <form id="form-alta" onSubmit={submit}>
-        {error && <div className="error-box">{error}</div>}
-        <div className="form-row">
+      <form id="form-alta" className="form" onSubmit={submit}>
+        {error && <div className="notice notice--error">{error}</div>}
+        <div className="field">
           <label htmlFor="alta-email">Email</label>
           <input id="alta-email" type="email" required autoComplete="off" value={email} onChange={(e) => setEmail(e.target.value)} />
         </div>
-        <div className="form-grid-2">
-          <div className="form-row">
+        <div className="form-grid">
+          <div className="field">
             <label htmlFor="alta-password">Contraseña inicial</label>
             <input
               id="alta-password"
@@ -179,9 +219,9 @@ function AltaIntegrante({ onClose, onCreated }: { onClose: () => void; onCreated
               value={password}
               onChange={(e) => setPassword(e.target.value)}
             />
-            <p className="small muted">Mínimo 8 caracteres. Pasásela a la persona por un canal privado.</p>
+            <p className="field__hint">Mínimo 8 caracteres. Pasásela a la persona por un canal privado.</p>
           </div>
-          <div className="form-row">
+          <div className="field">
             <label htmlFor="alta-perfil">Perfil</label>
             <select id="alta-perfil" value={perfil} onChange={(e) => setPerfil(e.target.value as PerfilElegido)}>
               <option value="abogado">{PERFIL_LABEL.abogado}: sus carpetas y su agenda</option>

@@ -44,38 +44,3 @@ export function toYmd(date: Date): string {
   const pad = (n: number) => String(n).padStart(2, "0");
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
-
-/** Color estable para un abogado según su email (los usuarios no tienen color propio). */
-const PALETTE = ["#185FA5", "#3B6D11", "#854F0B", "#A32D2D", "#3C3489", "#0E7490", "#9D174D"];
-export function colorFor(key: string | null | undefined): string {
-  if (!key) return "#6b6b66";
-  let hash = 0;
-  for (const ch of key) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
-  return PALETTE[hash % PALETTE.length];
-}
-
-/** Clase visual para el estado del caso según su código de catálogo. */
-export function estadoCasoTone(codigo: string | undefined): string {
-  switch (codigo) {
-    case "conciliado":
-      return "success";
-    case "desestimado":
-      return "danger";
-    case "archivado":
-      return "muted";
-    default:
-      return "info";
-  }
-}
-
-/** Traduce acciones técnicas de bitácora a texto legible. */
-export function describirAccion(accion: string, metadata: Record<string, unknown> | null): string {
-  if (accion === "acta_vinculada") {
-    const nuevo = typeof metadata?.estado_nuevo === "string" ? metadata.estado_nuevo : null;
-    return nuevo ? `Acta vinculada · estado → ${nuevo.replace("_", " ")}` : "Acta vinculada";
-  }
-  if (accion === "audiencia_reasignada") return "Audiencia reasignada a otro abogado";
-  if (accion === "audiencia_actualizada") return "Audiencia reprogramada o anotada";
-  if (accion === "audiencia_vinculada") return "Audiencia vinculada a la carpeta";
-  return accion;
-}

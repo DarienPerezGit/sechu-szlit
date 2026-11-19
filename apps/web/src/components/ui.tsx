@@ -2,7 +2,6 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import type { Audiencia, Carpeta, Catalogos, MiembroEquipo, Perfil } from "../lib/domain";
 import { ApiError } from "../lib/api";
 import { X } from "lucide-react";
-import { colorFor, alias } from "../lib/format";
 import { IconButton, Spinner } from "./primitives";
 
 /* ---------- Contexto de la app (catálogos, equipo, usuario, toast) ---------- */
@@ -120,24 +119,6 @@ export function Modal({
         {footer && <div className="modal-foot">{footer}</div>}
       </div>
     </div>
-  );
-}
-
-export function AbogadoTag({ email }: { email: string | null | undefined }) {
-  if (!email) return null;
-  return (
-    <span className="abogado-tag" style={{ background: colorFor(email) }}>
-      {alias(email)}
-    </span>
-  );
-}
-
-export function TipoBadge({ nombre, color }: { nombre: string | null; color: string | null }) {
-  if (!nombre) return null;
-  return (
-    <span className="tipo-badge" style={{ background: color ?? "#6b6b66" }}>
-      {nombre}
-    </span>
   );
 }
 
