@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { ApiError } from "../lib/api";
 import {
   actualizarCarpeta,
@@ -10,6 +10,7 @@ import {
   type Carpeta,
 } from "../lib/domain";
 import { alias, describirAccion, estadoCasoTone, fmtDate, fmtDateTime, fmtHora } from "../lib/format";
+import { hrefDe, navegar } from "../lib/router";
 import { AudienciaForm } from "../components/AudienciaForm";
 import {
   AbogadoTag,
@@ -18,13 +19,12 @@ import {
   Modal,
   TipoBadge,
   errorMessage,
-  puedeCrearCarpeta,
   puedeEditarCarpeta,
   useApp,
   useAsync,
 } from "../components/ui";
 
-export function CarpetasView() {
+export function CarpetasView({ sectorCodigo = null, abrirId = null }: { sectorCodigo?: string | null; abrirId?: string | null } = {}) {
   const app = useApp();
   const { catalogos, equipo, perfil, userId } = app;
   const { data: carpetas, error, loading, reload } = useAsync(fetchCarpetas, []);
@@ -34,9 +34,10 @@ export function CarpetasView() {
   const abogados = equipo.filter((m) => m.rol === "abogado");
   const emailPorId = useMemo(() => new Map(equipo.map((m) => [m.id, m.email])), [equipo]);
   const [estadoId, setEstadoId] = useState("");
-  const [sectorId, setSectorId] = useState("");
+  const [sectorId, setSectorId] = useState(() => String(catalogos.sectores.find((x) => x.codigo === sectorCodigo)?.id ?? ""));
   const [creando, setCreando] = useState(false);
-  const [abierta, setAbierta] = useState<string | null>(null);
+  const [abierta, setAbierta] = useState<string | null>(abrirId);
+  useEffect(() => setAbierta(abrirId), [abrirId]);
 
   const estadoPorId = useMemo(() => new Map(catalogos.estadosCaso.map((e) => [e.id, e])), [catalogos]);
   const sectorPorId = useMemo(() => new Map(catalogos.sectores.map((s) => [s.id, s])), [catalogos]);
@@ -57,15 +58,6 @@ export function CarpetasView() {
 
   return (
     <section aria-label="Carpetas">
-      <div className="row-flex section-head">
-        <p className="hint">Legajos de casos. Cada carpeta avanza por los sectores del estudio.</p>
-        {puedeCrearCarpeta(app) && (
-          <button type="button" className="primary" onClick={() => setCreando(true)}>
-            ➕ Nueva carpeta
-          </button>
-        )}
-      </div>
-
       <div className="list-controls">
         <input
           type="text"
@@ -158,6 +150,7 @@ export function CarpetasView() {
           onClose={() => {
             setAbierta(null);
             reload();
+            if (abrirId) navegar(hrefDe("carpetas", { sector: sectorCodigo ?? undefined }));
           }}
         />
       )}

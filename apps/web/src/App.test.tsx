@@ -148,7 +148,9 @@ describe("App auth gate", () => {
     render(<App />);
     expect(await screen.findByText("SECHUB · Estudio Szlit")).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("button", { name: "Cerrar sesión" }));
+    // "Cerrar sesión" vive en el menú de la cuenta, al pie del sidebar.
+    fireEvent.click(screen.getByRole("button", { name: /Cuenta de abogada@estudio.com/ }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Cerrar sesión" }));
 
     expect(await screen.findByText("Iniciar sesión")).toBeTruthy();
     expect(screen.queryByText("Tu sesión expiró. Iniciá sesión nuevamente.")).toBeNull();

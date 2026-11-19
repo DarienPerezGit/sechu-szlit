@@ -1,0 +1,90 @@
+/*
+ * Clases de las vistas que todavía no se rediseñaron, ya expresadas con los tokens nuevos.
+ * Cada sección del rediseño borra de acá lo que deja de usar.
+ */
+.aud-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-card); padding: 14px 16px; margin-bottom: 8px; }
+.card-row { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; flex-wrap: wrap; }
+.card-main { flex: 1; min-width: 240px; }
+.card-title { font-size: 14px; font-weight: 600; }
+.card-meta { margin-top: 4px; font-size: 12px; color: var(--text-2); display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.row-flex { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.section-head { justify-content: space-between; margin-bottom: 16px; }
+.hint { font-size: 13px; color: var(--text-2); }
+.small { font-size: 12px; }
+.muted { color: var(--text-3); }
+.subhead { font-size: 14px; font-weight: 600; margin: 20px 0 8px; }
+.list-controls { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+.list-controls input { flex: 1; min-width: 220px; }
+.list-controls select { width: auto; min-width: 160px; }
+.btn-group { display: flex; gap: 6px; flex-wrap: wrap; }
+.btn-sm { min-height: 30px; padding: 0 10px; font-size: 13px; }
+.empty { text-align: center; padding: 40px 16px; color: var(--text-3); font-size: 13px; }
+
+.pill-info { background: var(--tramite-bg); border-color: var(--tramite-border); color: var(--tramite); padding: 1px 9px; font-size: 12px; }
+.pill-success { background: var(--conciliado-bg); border-color: var(--conciliado-border); color: var(--conciliado); padding: 1px 9px; font-size: 12px; }
+.pill-danger { background: var(--desestimado-bg); border-color: var(--desestimado-border); color: var(--desestimado); padding: 1px 9px; font-size: 12px; }
+.pill-muted { background: var(--neutral-bg); border-color: var(--neutral-border); color: var(--neutral); padding: 1px 9px; font-size: 12px; }
+.sector-tag { font-size: 12px; color: var(--text-2); }
+.abogado-tag { display: inline-block; padding: 0 7px; font-size: 11px; font-weight: 500; line-height: 18px; color: var(--text-2) !important; background: var(--subtle) !important; border: 1px solid var(--border); border-radius: var(--r-pill); }
+.tipo-badge { display: inline-block; padding: 0 6px; font-size: 11px; font-weight: 500; line-height: 18px; color: var(--text-2); background: var(--subtle) !important; border: 1px solid var(--border); border-radius: var(--r-control); }
+.estado-badge { display: inline-block; padding: 0 8px; font-size: 11px; font-weight: 500; line-height: 18px; border: 1px solid; border-radius: var(--r-pill); text-transform: capitalize; }
+.estado-pendiente { background: var(--alerta-bg); border-color: var(--alerta-border); color: var(--alerta); }
+.estado-realizada, .estado-conciliada { background: var(--conciliado-bg); border-color: var(--conciliado-border); color: var(--conciliado); }
+.estado-suspendida { background: var(--neutral-bg); border-color: var(--neutral-border); color: var(--neutral); }
+.estado-sin_acuerdo { background: var(--desestimado-bg); border-color: var(--desestimado-border); color: var(--desestimado); }
+.badge { display: inline-block; margin-left: 6px; padding: 0 8px; font-size: 11px; font-weight: 500; line-height: 18px; border: 1px solid var(--border); border-radius: var(--r-pill); background: var(--subtle); color: var(--text-2); }
+.badge.info { background: var(--tramite-bg); border-color: var(--tramite-border); color: var(--tramite); }
+
+.metric-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 24px; }
+.metric { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-card); padding: 14px 16px; text-align: left; }
+.metric .label { font-size: 12px; color: var(--text-3); }
+.metric .val { font-size: 24px; font-weight: 600; margin-top: 4px; font-variant-numeric: tabular-nums; }
+.metric-link { display: block; width: 100%; min-height: 0; font: inherit; color: inherit; }
+.metric-link:hover:not(:disabled) { border-color: var(--border-strong); background: var(--surface); }
+.metric-alerta { background: var(--alerta-bg); border-color: var(--alerta-border); }
+.metric-alerta .val { color: var(--alerta); }
+
+.tabla { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-card); overflow: hidden; }
+.tabla th { text-align: left; font-size: 12px; font-weight: 500; color: var(--text-3); padding: 10px 12px; background: var(--canvas); border-bottom: 1px solid var(--border); }
+.tabla td { padding: 10px 12px; border-top: 1px solid var(--border); vertical-align: middle; }
+.tabla tbody tr:first-child td { border-top: 0; }
+.tabla tr.inactivo td { color: var(--text-3); }
+.tabla select { width: auto; min-height: 30px; padding: 2px 8px; font-size: 13px; }
+@media (max-width: 640px) { .tabla { display: block; overflow-x: auto; } }
+
+.form-row { margin-bottom: 14px; }
+.form-row label { display: block; margin-bottom: 4px; font-size: 12px; font-weight: 500; color: var(--text-2); }
+.form-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.info-box, .warn-box, .success-box, .error-box { margin-bottom: 14px; padding: 10px 12px; border: 1px solid; border-radius: var(--r-card); font-size: 13px; }
+.info-box { background: var(--tramite-bg); border-color: var(--tramite-border); color: var(--tramite); }
+.warn-box { background: var(--alerta-bg); border-color: var(--alerta-border); color: var(--alerta); }
+.success-box { background: var(--subtle); border-color: var(--border); color: var(--text); }
+.error-box { background: var(--desestimado-bg); border-color: var(--desestimado-border); color: var(--desestimado); }
+.notice.error-box { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+
+.timeline-item { border-left: 2px solid var(--border-strong); padding: 6px 0 6px 12px; margin-bottom: 8px; }
+.timeline-title { font-size: 13px; font-weight: 600; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.bitacora { max-height: 240px; overflow-y: auto; }
+.bitacora-item { padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 12px; }
+
+.cal-controls { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px; }
+.cal-nav { display: flex; align-items: center; gap: 8px; }
+.cal-label { font-size: 15px; font-weight: 600; min-width: 180px; text-align: center; }
+.leyenda { margin-bottom: 12px; font-size: 12px; color: var(--text-2); }
+.leyenda-item { margin-right: 10px; white-space: nowrap; }
+.color-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; vertical-align: -1px; margin-right: 4px; }
+.calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.cal-header-day { font-size: 12px; color: var(--text-3); text-align: center; padding: 6px; }
+button.cal-day { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; min-width: 0; min-height: 90px; padding: 6px; overflow: hidden; text-align: left; font-size: 12px; font-weight: 400; border-color: var(--border); border-radius: var(--r-card); }
+.cal-day.other-month { opacity: 0.4; }
+.cal-day.today { border-color: var(--text); }
+.day-num { font-size: 12px; font-weight: 600; margin-bottom: 4px; }
+.aud-chip { font-size: 11px; padding: 1px 5px; border-radius: 4px; margin-bottom: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: white; }
+@media (max-width: 767px) {
+  .form-grid-2 { grid-template-columns: 1fr; }
+  .list-controls { flex-direction: column; align-items: stretch; }
+  .list-controls input, .list-controls select { width: 100%; min-width: 0; }
+  button.cal-day { min-height: 56px; padding: 4px; font-size: 11px; }
+  .aud-chip { font-size: 9px; }
+  .metric-grid { grid-template-columns: repeat(2, 1fr); }
+}

@@ -1,7 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import type { Audiencia, Carpeta, Catalogos, MiembroEquipo, Perfil } from "../lib/domain";
 import { ApiError } from "../lib/api";
+import { X } from "lucide-react";
 import { colorFor, alias } from "../lib/format";
+import { IconButton, Spinner } from "./primitives";
 
 /* ---------- Contexto de la app (catálogos, equipo, usuario, toast) ---------- */
 
@@ -45,7 +47,7 @@ export const agendaPara = (ctx: Pick<AppContextValue, "perfil" | "userId" | "equ
 
 export const PERFIL_LABEL: Record<Perfil, string> = {
   titular: "Titular",
-  abogado: "Abogado/a",
+  abogado: "Abogado",
   asistente: "Asistente",
 };
 
@@ -96,15 +98,13 @@ export function Modal({
   }, [onClose]);
 
   return (
-    <div className="modal-overlay show" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="modal-overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className="modal" role="dialog" aria-modal="true" aria-label={typeof title === "string" ? title : undefined}>
         <div className="modal-head">
           <h3>{title}</h3>
-          <button type="button" onClick={onClose} aria-label="Cerrar">
-            ✕
-          </button>
+          <IconButton icon={X} label="Cerrar" size="sm" onClick={onClose} />
         </div>
-        {children}
+        <div className="modal-body">{children}</div>
         {footer && <div className="modal-foot">{footer}</div>}
       </div>
     </div>
@@ -130,19 +130,15 @@ export function TipoBadge({ nombre, color }: { nombre: string | null; color: str
 }
 
 export function Loading({ label = "Cargando…" }: { label?: string }) {
-  return (
-    <div className="empty" role="status">
-      {label}
-    </div>
-  );
+  return <Spinner label={label} />;
 }
 
 export function ErrorBox({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
   return (
-    <div className="error-box" role="alert">
-      {errorMessage(error)}
+    <div className="notice notice--error error-box" role="alert">
+      <span>{errorMessage(error)}</span>
       {onRetry && (
-        <button type="button" className="btn-sm" onClick={onRetry} style={{ marginLeft: 8 }}>
+        <button type="button" className="btn btn--secondary btn--sm" onClick={onRetry}>
           Reintentar
         </button>
       )}
