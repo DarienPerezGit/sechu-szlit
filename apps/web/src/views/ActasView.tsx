@@ -11,7 +11,7 @@ import {
 } from "../lib/domain";
 import { fmtDate, fmtHora, toYmd } from "../lib/format";
 import { ErrorBox, Loading, Modal, errorMessage, useApp, useAsync } from "../components/ui";
-import { CarpetaDetalle } from "./CarpetasView";
+import { CarpetaDetalle } from "./CarpetaDetalle";
 
 /** Efecto sobre la carpeta según el tipo de acta (espejo de acta-linking en la API). */
 const EFECTO_POR_TIPO: Record<string, string> = {

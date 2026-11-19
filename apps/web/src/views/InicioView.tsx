@@ -8,7 +8,7 @@ import {
 } from "../lib/domain";
 import { alias, fmtDate, fmtHora, toYmd } from "../lib/format";
 import { AbogadoTag, ErrorBox, Loading, TipoBadge, useApp, useAsync } from "../components/ui";
-import { CarpetaDetalle } from "./CarpetasView";
+import { CarpetaDetalle } from "./CarpetaDetalle";
 
 /** Días sin cambios a partir de los cuales una carpeta en trámite merece revisión. */
 const DIAS_SIN_MOVIMIENTO = 30;

@@ -1,0 +1,134 @@
+/* ================= Lista de carpetas (refs. 7, 5 y 4) ================= */
+.carpetas { display: flex; flex-direction: column; gap: 12px; }
+
+/* ---------- Toolbar ---------- */
+.toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding-top: 4px; }
+.toolbar__start, .toolbar__end { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.toolbar__label { font-size: 13px; color: var(--text-3); }
+.btn__count {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 18px; height: 18px; padding: 0 5px;
+  font-size: 11px; font-weight: 600;
+  color: var(--on-primary); background: var(--text);
+  border-radius: var(--r-pill);
+}
+
+/* ---------- Chips de filtros ---------- */
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.chip {
+  display: inline-flex; align-items: center; gap: 2px;
+  height: 26px; padding: 0 2px 0 10px;
+  font-size: 12px; color: var(--text-2);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-pill);
+}
+.chip__quitar {
+  width: 22px; min-height: 22px; height: 22px; padding: 0;
+  color: var(--text-3); background: transparent; border: 0; border-radius: 50%;
+}
+.chip__quitar:hover:not(:disabled) { color: var(--text); background: var(--hover); }
+
+/* ---------- Popover de filtros (ref. 4 simplificada) ---------- */
+.filtros { width: 460px; padding: 12px; }
+.filtros__grid { display: grid; grid-template-columns: auto auto 1fr; align-items: center; gap: 8px 10px; }
+.filtros__campo { font-size: 13px; font-weight: 500; }
+.filtros__op { font-size: 13px; color: var(--text-3); }
+.filtros__valor select, .filtros__valor input { min-height: 32px; padding-top: 4px; padding-bottom: 4px; font-size: 13px; }
+.filtros__foot { display: flex; justify-content: space-between; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border); }
+@media (max-width: 767px) {
+  .filtros__grid { grid-template-columns: 1fr; gap: 4px; }
+  .filtros__op { display: none; }
+  .filtros__valor { margin-bottom: 8px; }
+}
+
+/* ---------- Tabla densa (ref. 7) ---------- */
+.table-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-card); overflow: hidden; }
+.data-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: var(--fs-table); }
+.data-table th {
+  position: sticky; top: 0;
+  padding: 10px 12px;
+  font-size: 12px; font-weight: 500; text-align: left; white-space: nowrap;
+  color: var(--text-3);
+  background: var(--canvas);
+  border-bottom: 1px solid var(--border);
+}
+.data-table td { padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+.data-table tbody tr:last-child td { border-bottom: 0; }
+.data-table tbody tr { cursor: pointer; transition: background var(--dur-fast) var(--ease-out); }
+.data-table tbody tr:hover { background: var(--canvas); }
+.data-table tbody tr.is-selected { background: #f4f4f5; }
+.data-table tbody tr:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.data-table input[type=checkbox] { width: 16px; height: 16px; margin: 0; accent-color: var(--primary); cursor: pointer; }
+.col-check { width: 44px; padding-right: 0 !important; }
+.col-menu { width: 48px; text-align: right; padding: 4px 8px !important; }
+.col-caratula { width: 38%; max-width: 0; }
+.col-caratula .caratula { display: flex; max-width: 100%; }
+.col-caratula .caratula__titulo { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.col-demandada { color: var(--text-2); max-width: 0; width: 15%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Próxima audiencia: ámbar si faltan menos de 48 hs */
+.prox { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; color: var(--text-2); }
+.prox .icon { color: var(--text-3); }
+.prox--vacia { color: var(--text-3); }
+.prox--pronto {
+  padding: 1px 8px 1px 6px;
+  color: var(--alerta);
+  background: var(--alerta-bg);
+  border: 1px solid var(--alerta-border);
+  border-radius: var(--r-pill);
+}
+.prox--pronto .icon { color: var(--alerta); }
+
+/* ---------- Cards en mobile ---------- */
+.carpeta-cards { display: none; margin: 0; padding: 0; list-style: none; }
+.carpeta-card {
+  display: flex; flex-direction: column; align-items: stretch; gap: 10px;
+  width: 100%; min-height: 0; padding: 14px;
+  text-align: left; font-weight: 400;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+}
+.carpeta-card:active:not(:disabled) { transform: scale(0.99); background: var(--canvas); }
+.carpeta-card__top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.carpeta-card .caratula__titulo { white-space: normal; }
+
+/* ---------- Paginación (ref. 7) ---------- */
+.paginacion { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.paginacion__info { font-size: 13px; color: var(--text-3); }
+.paginacion__ctrl { display: inline-flex; border: 1px solid var(--border-strong); border-radius: var(--r-control); overflow: hidden; background: var(--surface); }
+.pag-btn {
+  min-width: 36px; min-height: 34px; padding: 0 10px;
+  font-size: 13px;
+  border: 0; border-right: 1px solid var(--border);
+  border-radius: 0;
+  background: var(--surface);
+}
+.pag-btn:last-child { border-right: 0; }
+.pag-btn.is-current { background: var(--selected); font-weight: 600; }
+.pag-btn--gap { display: inline-flex; align-items: center; justify-content: center; color: var(--text-3); }
+.pag-btn:active:not(:disabled) { transform: none; }
+
+/* ---------- Barra de acciones masivas ---------- */
+.bulk-bar {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  padding: 8px 8px 8px 14px;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-card);
+  box-shadow: var(--shadow-sm);
+  animation: pop-in var(--dur) var(--ease-out);
+}
+.bulk-bar__count { font-weight: 600; font-size: 13px; margin-right: 4px; }
+.bulk-bar select { width: auto; min-height: 30px; padding: 2px 8px; font-size: 13px; }
+.bulk-bar__error { flex-basis: 100%; font-size: 13px; color: var(--desestimado); }
+
+@media (max-width: 767px) {
+  .table-card:has(.data-table) { display: none; }
+  .carpeta-cards { display: flex; flex-direction: column; gap: 8px; }
+  .toolbar { gap: 8px; }
+  .toolbar__start { display: contents; }
+  .toolbar .tabs--quiet { flex-basis: 100%; }
+  .toolbar__end { margin-left: auto; }
+}

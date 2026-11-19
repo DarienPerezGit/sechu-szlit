@@ -21,7 +21,7 @@ import {
   useApp,
   useAsync,
 } from "../components/ui";
-import { CarpetaDetalle } from "./CarpetasView";
+import { CarpetaDetalle } from "./CarpetaDetalle";
 
 const DIAS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
 

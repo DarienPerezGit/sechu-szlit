@@ -253,7 +253,6 @@ export function Shell({ user, onLogout }: { user: MeUser; onLogout: () => void }
                 {seccion === "inicio" && <InicioView irA={(s) => navegar(hrefDe(s))} />}
                 {seccion === "carpetas" && (
                   <CarpetasView
-                    key={sectorActivo ?? "todas"}
                     sectorCodigo={sectorActivo}
                     abrirId={ruta.query.get("abrir") ?? ruta.carpetaId ?? null}
                   />

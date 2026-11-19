@@ -44,7 +44,9 @@ export function Caratula({
 }) {
   return (
     <span className={`caratula caratula--${size}`}>
-      <span className="caratula__titulo">{caratula ?? "Sin carpeta"}</span>
+      <span className="caratula__titulo" title={caratula ?? undefined}>
+        {caratula ?? "Sin carpeta"}
+      </span>
       {expediente && <span className="caratula__expte num">{expediente}</span>}
     </span>
   );

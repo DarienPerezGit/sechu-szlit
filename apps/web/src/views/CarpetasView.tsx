@@ -1,155 +1,222 @@
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { ArrowUpDown, Check, ChevronDown, FolderOpen, UserRoundCog } from "lucide-react";
 import { ApiError } from "../lib/api";
 import {
-  actualizarCarpeta,
-  crearCarpeta,
-  fetchAudienciasDeCarpeta,
-  fetchBitacora,
-  fetchCarpeta,
-  fetchCarpetas,
-  type Carpeta,
-} from "../lib/domain";
-import { alias, describirAccion, estadoCasoTone, fmtDate, fmtDateTime, fmtHora } from "../lib/format";
+  ETIQUETA_ORDEN,
+  ETIQUETA_VISTA,
+  FILTROS_VACIOS,
+  contarFiltros,
+  contarPorEstado,
+  filtrar,
+  filtrarSinEstado,
+  ordenar,
+  paginar,
+  POR_PAGINA,
+  proximaAudienciaPorCarpeta,
+  vistasDisponibles,
+  type Filtros,
+  type Orden,
+} from "../lib/carpetas-lista";
+import { actualizarCarpeta, fetchAudienciasRango, type Carpeta } from "../lib/domain";
+import { toYmd } from "../lib/format";
+import { nombreDe } from "../lib/persona";
 import { hrefDe, navegar } from "../lib/router";
-import { AudienciaForm } from "../components/AudienciaForm";
-import {
-  AbogadoTag,
-  ErrorBox,
-  Loading,
-  Modal,
-  TipoBadge,
-  errorMessage,
-  puedeEditarCarpeta,
-  useApp,
-  useAsync,
-} from "../components/ui";
+import { useCarpetas } from "../components/carpetas-context";
+import { Button, EmptyState, MenuButton, Tabs } from "../components/primitives";
+import { ErrorBox, Loading, errorMessage, useApp, useAsync } from "../components/ui";
+import { CarpetaDetalle } from "./CarpetaDetalle";
+import { CarpetasTabla, Paginacion } from "./carpetas/CarpetasTabla";
+import { FiltrosChips, FiltrosPopover } from "./carpetas/FiltrosPopover";
 
-export function CarpetasView({ sectorCodigo = null, abrirId = null }: { sectorCodigo?: string | null; abrirId?: string | null } = {}) {
+const sumarDias = (base: Date, dias: number) => new Date(base.getFullYear(), base.getMonth(), base.getDate() + dias);
+
+/**
+ * Audiencias pendientes de los próximos 60 días: de acá sale la "próxima audiencia" de cada carpeta.
+ * La API acepta rangos de hasta 62 días.
+ */
+export function useProximasAudiencias() {
+  const hoy = new Date();
+  const desde = toYmd(hoy);
+  const hasta = toYmd(sumarDias(hoy, 60));
+  const res = useAsync(() => fetchAudienciasRango(desde, hasta), [desde, hasta]);
+  const proximas = useMemo(() => proximaAudienciaPorCarpeta(res.data ?? []), [res.data]);
+  return { proximas, audiencias: res.data, reload: res.reload };
+}
+
+export function CarpetasView({
+  sectorCodigo = null,
+  abrirId = null,
+}: {
+  sectorCodigo?: string | null;
+  abrirId?: string | null;
+}) {
   const app = useApp();
-  const { catalogos, equipo, perfil, userId } = app;
-  const { data: carpetas, error, loading, reload } = useAsync(fetchCarpetas, []);
-  const [texto, setTexto] = useState("");
-  // El abogado común solo recibe sus carpetas: el filtro es para quien ve todo el estudio.
-  const [responsableId, setResponsableId] = useState("");
-  const abogados = equipo.filter((m) => m.rol === "abogado");
-  const emailPorId = useMemo(() => new Map(equipo.map((m) => [m.id, m.email])), [equipo]);
-  const [estadoId, setEstadoId] = useState("");
-  const [sectorId, setSectorId] = useState(() => String(catalogos.sectores.find((x) => x.codigo === sectorCodigo)?.id ?? ""));
-  const [creando, setCreando] = useState(false);
+  const { catalogos, perfil, userId } = app;
+  const { carpetas, error, cargando, recargar } = useCarpetas();
+  const { proximas, reload: recargarAudiencias } = useProximasAudiencias();
+
+  const sectorId = catalogos.sectores.find((s) => s.codigo === sectorCodigo)?.id ?? null;
+  const [filtrosLocales, setFiltrosLocales] = useState<Omit<Filtros, "sectorId">>(FILTROS_VACIOS);
+  const filtros: Filtros = { ...filtrosLocales, sectorId };
+  const [orden, setOrden] = useState<Orden>("modificacion");
+  const [pagina, setPagina] = useState(1);
+  const [seleccion, setSeleccion] = useState<Set<string>>(new Set());
   const [abierta, setAbierta] = useState<string | null>(abrirId);
   useEffect(() => setAbierta(abrirId), [abrirId]);
 
-  const estadoPorId = useMemo(() => new Map(catalogos.estadosCaso.map((e) => [e.id, e])), [catalogos]);
-  const sectorPorId = useMemo(() => new Map(catalogos.sectores.map((s) => [s.id, s])), [catalogos]);
+  const cambiarFiltros = (cambios: Partial<Filtros>) => {
+    const { sectorId: nuevoSector, ...resto } = cambios;
+    if (nuevoSector !== undefined) {
+      const codigo = catalogos.sectores.find((s) => s.id === nuevoSector)?.codigo;
+      navegar(hrefDe("carpetas", { sector: codigo }));
+    }
+    if (Object.keys(resto).length) setFiltrosLocales((f) => ({ ...f, ...resto }));
+    setPagina(1);
+  };
 
-  const lista = useMemo(() => {
-    const q = texto.trim().toLowerCase();
-    return (carpetas ?? [])
-      .filter((c) => !estadoId || c.estadoCasoId === Number(estadoId))
-      .filter((c) => !sectorId || c.sectorActualId === Number(sectorId))
-      .filter((c) => !responsableId || c.abogadoResponsableId === responsableId)
-      .filter(
-        (c) =>
-          !q ||
-          [c.caratula, c.expediente, c.demandada].some((field) => field.toLowerCase().includes(q)),
-      )
-      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  }, [carpetas, texto, estadoId, sectorId, responsableId]);
+  const vistas = vistasDisponibles(perfil);
+  const base = useMemo(
+    () => filtrarSinEstado(carpetas ?? [], filtros, proximas, userId),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [carpetas, filtros.vista, filtros.responsableId, filtros.sectorId, filtros.audienciaAntesDe, proximas, userId],
+  );
+  const conteo = useMemo(() => contarPorEstado(base), [base]);
+  const lista = useMemo(
+    () => ordenar(filtrar(carpetas ?? [], filtros, proximas, userId), orden, proximas),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [base, filtros.estadoId, orden],
+  );
+  const pag = paginar(lista, pagina);
+
+  const estadoTabs = [
+    { id: "todos", label: "Todas", count: base.length },
+    ...catalogos.estadosCaso.map((e) => ({ id: String(e.id), label: e.nombre, count: conteo.get(e.id) ?? 0 })),
+  ];
+
+  const abrir = (c: Carpeta) => setAbierta(c.id);
+  const abrirPagina = (c: Carpeta) => navegar(hrefDe("carpetas", {}, c.id));
+  const hayFiltros = contarFiltros(filtros) > 0 || filtros.vista !== "todas" || filtros.estadoId !== null;
 
   return (
-    <section aria-label="Carpetas">
-      <div className="list-controls">
-        <input
-          type="text"
-          aria-label="Buscar carpeta"
-          placeholder="Buscar por carátula, expediente o demandada…"
-          value={texto}
-          onChange={(e) => setTexto(e.target.value)}
-        />
-        <select aria-label="Filtrar por estado" value={estadoId} onChange={(e) => setEstadoId(e.target.value)}>
-          <option value="">Todos los estados</option>
-          {catalogos.estadosCaso.map((e) => (
-            <option key={e.id} value={e.id}>
-              {e.nombre}
-            </option>
-          ))}
-        </select>
-        <select aria-label="Filtrar por sector" value={sectorId} onChange={(e) => setSectorId(e.target.value)}>
-          <option value="">Todos los sectores</option>
-          {catalogos.sectores.map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.nombre}
-            </option>
-          ))}
-        </select>
-        {perfil !== "abogado" && (
-          <select aria-label="Filtrar por responsable" value={responsableId} onChange={(e) => setResponsableId(e.target.value)}>
-            <option value="">Todos los responsables</option>
-            {abogados.map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.id === userId ? "Mis carpetas" : alias(m.email)}
-              </option>
-            ))}
-          </select>
-        )}
-      </div>
+    <section aria-label="Lista de carpetas" className="carpetas">
+      <Tabs
+        label="Estado del caso"
+        items={estadoTabs}
+        value={filtros.estadoId ? String(filtros.estadoId) : "todos"}
+        onChange={(id) => cambiarFiltros({ estadoId: id === "todos" ? null : Number(id) })}
+      />
 
-      {loading && !carpetas && <Loading />}
-      {error ? <ErrorBox error={error} onRetry={reload} /> : null}
-      {carpetas && lista.length === 0 && (
-        <div className="empty">
-          {carpetas.length === 0
-            ? perfil === "abogado"
-              ? "Todavía no tenés carpetas a tu cargo. Creá la primera o pedile al titular que te asigne una."
-              : "Todavía no hay carpetas. Creá la primera."
-            : "Ninguna carpeta coincide con el filtro."}
+      <div className="toolbar">
+        <div className="toolbar__start">
+          {vistas.length > 0 && (
+            <Tabs
+              label="Vistas guardadas"
+              variant="quiet"
+              items={vistas.map((v) => ({ id: v, label: ETIQUETA_VISTA[v] }))}
+              value={filtros.vista}
+              onChange={(v) => cambiarFiltros({ vista: v })}
+            />
+          )}
+          <FiltrosPopover filtros={filtros} onChange={cambiarFiltros} />
         </div>
-      )}
+        <div className="toolbar__end">
+          <span className="toolbar__label hide-sm">Ordenar por</span>
+          <MenuButton
+            label="Ordenar por"
+            items={(Object.keys(ETIQUETA_ORDEN) as Orden[]).map((o) => ({
+              label: ETIQUETA_ORDEN[o],
+              icon: o === orden ? Check : undefined,
+              onSelect: () => setOrden(o),
+            }))}
+            renderTrigger={(p) => (
+              <Button {...p} size="sm" iconEnd={ChevronDown} aria-label={`Ordenar por: ${ETIQUETA_ORDEN[orden]}`}>
+                <span className="show-sm" aria-hidden="true">
+                  <ArrowUpDown size={16} strokeWidth={1.5} />
+                </span>
+                <span className="hide-sm">{ETIQUETA_ORDEN[orden]}</span>
+              </Button>
+            )}
+          />
+        </div>
+      </div>
+      <FiltrosChips filtros={filtros} onChange={cambiarFiltros} />
 
-      {lista.map((c) => {
-        const estado = estadoPorId.get(c.estadoCasoId);
-        const sector = sectorPorId.get(c.sectorActualId);
-        return (
-          <article key={c.id} className="aud-card">
-            <div className="card-row">
-              <div className="card-main">
-                <p className="card-title">📁 {c.caratula}</p>
-                <p className="card-meta">
-                  Expte. {c.expediente} · Demandada: {c.demandada}
-                </p>
-                <p className="card-meta">
-                  <span className={`pill pill-${estadoCasoTone(estado?.codigo)}`}>{estado?.nombre ?? "—"}</span>
-                  <span className="sector-tag">{sector?.nombre ?? "—"}</span>
-                  <span className="small muted">a cargo de</span>{" "}
-                  <AbogadoTag email={emailPorId.get(c.abogadoResponsableId)} />
-                </p>
-              </div>
-              <div className="btn-group">
-                <button type="button" className="btn-sm" onClick={() => setAbierta(c.id)}>
-                  📂 Abrir carpeta
-                </button>
-              </div>
-            </div>
-          </article>
-        );
-      })}
-
-      {creando && (
-        <NuevaCarpetaModal
-          onClose={() => setCreando(false)}
-          onCreated={(carpeta) => {
-            setCreando(false);
-            reload();
-            setAbierta(carpeta.id);
+      {perfil === "titular" && seleccion.size > 0 && (
+        <BarraMasiva
+          ids={[...seleccion]}
+          carpetas={carpetas ?? []}
+          onCancelar={() => setSeleccion(new Set())}
+          onListo={() => {
+            setSeleccion(new Set());
+            recargar();
           }}
         />
       )}
+
+      {cargando && !carpetas && <Loading />}
+      {error ? <ErrorBox error={error} onRetry={recargar} /> : null}
+
+      {carpetas && lista.length === 0 && (
+        <div className="table-card">
+          {carpetas.length === 0 ? (
+            <EmptyState icon={FolderOpen} title={perfil === "abogado" ? "No tenés carpetas asignadas" : "Todavía no hay carpetas"}>
+              {perfil === "abogado"
+                ? "Creá una con “Nueva carpeta” o pedile al titular que te asigne una."
+                : perfil === "asistente"
+                  ? "Cuando un abogado abra una carpeta, la vas a ver acá."
+                  : "Creá la primera con “Nueva carpeta”."}
+            </EmptyState>
+          ) : (
+            <EmptyState
+              icon={FolderOpen}
+              title="Ninguna carpeta coincide con los filtros"
+              action={
+                hayFiltros && (
+                  <Button
+                    size="sm"
+                    onClick={() => {
+                      setFiltrosLocales(FILTROS_VACIOS);
+                      if (sectorCodigo) navegar(hrefDe("carpetas"));
+                    }}
+                  >
+                    Limpiar filtros
+                  </Button>
+                )
+              }
+            >
+              Probá con otro estado o quitá alguno de los filtros activos.
+            </EmptyState>
+          )}
+        </div>
+      )}
+
+      {lista.length > 0 && (
+        <>
+          <CarpetasTabla
+            carpetas={pag.items}
+            proximas={proximas}
+            seleccion={perfil === "titular" ? seleccion : null}
+            onSeleccion={setSeleccion}
+            acciones={{ abrir, abrirPagina }}
+          />
+          <Paginacion
+            pagina={pag.pagina}
+            paginas={pag.paginas}
+            total={lista.length}
+            desde={(pag.pagina - 1) * POR_PAGINA + 1}
+            hasta={(pag.pagina - 1) * POR_PAGINA + pag.items.length}
+            onPagina={setPagina}
+          />
+        </>
+      )}
+
       {abierta && (
         <CarpetaDetalle
           id={abierta}
           onClose={() => {
             setAbierta(null);
-            reload();
+            recargar();
+            recargarAudiencias();
             if (abrirId) navegar(hrefDe("carpetas", { sector: sectorCodigo ?? undefined }));
           }}
         />
@@ -158,278 +225,86 @@ export function CarpetasView({ sectorCodigo = null, abrirId = null }: { sectorCo
   );
 }
 
-function NuevaCarpetaModal({ onClose, onCreated }: { onClose: () => void; onCreated: (c: Carpeta) => void }) {
-  const { catalogos, equipo, perfil, userId, toast } = useApp();
-  const pipeline = catalogos.sectores;
+/** Acciones masivas del titular: reasignar responsable a varias carpetas. */
+function BarraMasiva({
+  ids,
+  carpetas,
+  onCancelar,
+  onListo,
+}: {
+  ids: string[];
+  carpetas: Carpeta[];
+  onCancelar: () => void;
+  onListo: () => void;
+}) {
+  const { equipo, toast } = useApp();
   const abogados = equipo.filter((m) => m.rol === "abogado");
-  const [form, setForm] = useState({
-    caratula: "",
-    expediente: "",
-    demandada: "",
-    abogadoResponsableId: userId,
-    sectorActualId: pipeline[0]?.id ?? 0,
-    estadoCasoId: catalogos.estadosCaso.find((e) => e.codigo === "en_tramite")?.id ?? catalogos.estadosCaso[0]?.id ?? 0,
-  });
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const set = (key: keyof typeof form) => (e: { target: { value: string } }) =>
-    setForm((f) => ({ ...f, [key]: typeof f[key] === "number" ? Number(e.target.value) : e.target.value }));
-
-  async function submit(event: FormEvent) {
-    event.preventDefault();
-    setSaving(true);
-    setError(null);
-    try {
-      const carpeta = await crearCarpeta({
-        ...form,
-        caratula: form.caratula.trim(),
-        expediente: form.expediente.trim(),
-        demandada: form.demandada.trim(),
-      });
-      toast("Carpeta creada");
-      onCreated(carpeta);
-    } catch (err) {
-      setError(errorMessage(err));
-      setSaving(false);
-    }
-  }
-
-  return (
-    <Modal
-      title="Nueva carpeta"
-      onClose={onClose}
-      footer={
-        <>
-          <button type="button" onClick={onClose}>
-            Cancelar
-          </button>
-          <button type="submit" form="form-carpeta" className="primary" disabled={saving}>
-            {saving ? "Creando…" : "Crear carpeta"}
-          </button>
-        </>
-      }
-    >
-      <form id="form-carpeta" onSubmit={submit}>
-        {error && <div className="error-box">{error}</div>}
-        <div className="form-row">
-          <label htmlFor="cp-caratula">Carátula</label>
-          <input id="cp-caratula" type="text" required placeholder="Pérez, Juan c/ Acme S.A. s/ despido" value={form.caratula} onChange={set("caratula")} />
-        </div>
-        <div className="form-grid-2">
-          <div className="form-row">
-            <label htmlFor="cp-expediente">Expediente</label>
-            <input id="cp-expediente" type="text" required placeholder="SECLO 123456/2026" value={form.expediente} onChange={set("expediente")} />
-          </div>
-          <div className="form-row">
-            <label htmlFor="cp-demandada">Demandada</label>
-            <input id="cp-demandada" type="text" required placeholder="Acme S.A." value={form.demandada} onChange={set("demandada")} />
-          </div>
-          <div className="form-row">
-            <label htmlFor="cp-sector">Sector</label>
-            <select id="cp-sector" value={form.sectorActualId} onChange={set("sectorActualId")}>
-              {pipeline.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.nombre}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="form-row">
-            <label htmlFor="cp-estado">Estado</label>
-            <select id="cp-estado" value={form.estadoCasoId} onChange={set("estadoCasoId")}>
-              {catalogos.estadosCaso.map((e) => (
-                <option key={e.id} value={e.id}>
-                  {e.nombre}
-                </option>
-              ))}
-            </select>
-          </div>
-          {perfil === "titular" && (
-            <div className="form-row">
-              <label htmlFor="cp-responsable">Abogado responsable</label>
-              <select id="cp-responsable" value={form.abogadoResponsableId} onChange={set("abogadoResponsableId")}>
-                {abogados.map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {m.email}
-                    {m.esTitular ? " (titular)" : ""}
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
-        </div>
-      </form>
-    </Modal>
-  );
-}
-
-export function CarpetaDetalle({ id, onClose }: { id: string; onClose: () => void }) {
-  const app = useApp();
-  const { catalogos, equipo, perfil, toast } = app;
-  const carpeta = useAsync(() => fetchCarpeta(id), [id]);
-  const audiencias = useAsync(() => fetchAudienciasDeCarpeta(id), [id]);
-  const bitacora = useAsync(() => fetchBitacora(id), [id]);
-  const [agendando, setAgendando] = useState(false);
+  const [destino, setDestino] = useState("");
   const [guardando, setGuardando] = useState(false);
-  const [conflicto, setConflicto] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
-  const reloadAll = () => {
-    carpeta.reload();
-    audiencias.reload();
-    bitacora.reload();
-  };
-
-  async function cambiar(campo: "estadoCasoId" | "sectorActualId" | "abogadoResponsableId", valor: number | string) {
-    const c = carpeta.data;
-    if (!c) return;
+  async function reasignar() {
     setGuardando(true);
-    setConflicto(null);
-    try {
-      await actualizarCarpeta(c.id, { version: c.version, [campo]: valor });
-      toast(
-        campo === "estadoCasoId"
-          ? "Estado actualizado"
-          : campo === "sectorActualId"
-            ? "Carpeta movida de sector"
-            : "Carpeta reasignada",
-      );
-    } catch (err) {
-      setConflicto(
-        err instanceof ApiError && err.status === 409
-          ? "Otra persona modificó esta carpeta. Se recargaron los datos."
-          : errorMessage(err),
-      );
-    } finally {
-      setGuardando(false);
-      reloadAll();
+    setError(null);
+    let ok = 0;
+    let conflictos = 0;
+    let otroError: unknown = null;
+    for (const id of ids) {
+      const c = carpetas.find((x) => x.id === id);
+      if (!c || c.abogadoResponsableId === destino) continue;
+      try {
+        await actualizarCarpeta(id, { version: c.version, abogadoResponsableId: destino });
+        ok += 1;
+      } catch (err) {
+        if (err instanceof ApiError && err.status === 409) conflictos += 1;
+        else otroError = err;
+      }
     }
+    setGuardando(false);
+    const nombre = nombreDe(equipo.find((m) => m.id === destino)?.email);
+    if (conflictos || otroError) {
+      setError(
+        [
+          ok ? `${ok} reasignada${ok === 1 ? "" : "s"} a ${nombre}.` : null,
+          conflictos ? `${conflictos} cambió mientras tanto y quedó como estaba; revisala y probá de nuevo.` : null,
+          otroError ? errorMessage(otroError) : null,
+        ]
+          .filter(Boolean)
+          .join(" "),
+      );
+      return;
+    }
+    toast(`${ok} carpeta${ok === 1 ? "" : "s"} reasignada${ok === 1 ? "" : "s"} a ${nombre}`);
+    onListo();
   }
 
-  const c = carpeta.data;
-  const editable = c ? puedeEditarCarpeta(app, c) : false;
-  const responsable = c ? equipo.find((m) => m.id === c.abogadoResponsableId) : undefined;
   return (
-    <>
-      <Modal title="📁 Carpeta del caso" onClose={onClose} footer={<button type="button" className="primary" onClick={onClose}>Cerrar</button>}>
-        {carpeta.error ? <ErrorBox error={carpeta.error} onRetry={carpeta.reload} /> : null}
-        {!c && !carpeta.error && <Loading />}
-        {c && (
-          <>
-            <div className="success-box">
-              <strong>{c.caratula}</strong>
-              <br />
-              <span className="small">
-                Expte. {c.expediente} · Demandada: {c.demandada} · versión {c.version}
-                {editable && (
-                  <>
-                    <br />
-                    Abogado responsable: {responsable?.email ?? "—"}
-                  </>
-                )}
-              </span>
-            </div>
-
-            {conflicto && <div className="warn-box">{conflicto}</div>}
-            {!editable ? (
-              <p className="card-meta">
-                <span className={`pill pill-${estadoCasoTone(catalogos.estadosCaso.find((e) => e.id === c.estadoCasoId)?.codigo)}`}>
-                  {catalogos.estadosCaso.find((e) => e.id === c.estadoCasoId)?.nombre ?? "—"}
-                </span>
-                <span className="sector-tag">{catalogos.sectores.find((s) => s.id === c.sectorActualId)?.nombre ?? "—"}</span>
-                <span className="small muted">a cargo de</span> <AbogadoTag email={responsable?.email} />
-                <br />
-                <span className="small muted">
-                  {responsable?.esTitular
-                    ? `El estado y el sector los cambia ${alias(responsable.email)}, titular del estudio.`
-                    : `El estado y el sector los cambia ${alias(responsable?.email)} o el titular del estudio.`}
-                </span>
-              </p>
-            ) : (
-            <div className="form-grid-2">
-              <div className="form-row">
-                <label htmlFor="det-estado">Estado del caso</label>
-                <select id="det-estado" disabled={guardando} value={c.estadoCasoId} onChange={(e) => cambiar("estadoCasoId", Number(e.target.value))}>
-                  {catalogos.estadosCaso.map((e) => (
-                    <option key={e.id} value={e.id}>
-                      {e.nombre}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className="form-row">
-                <label htmlFor="det-sector">Sector actual</label>
-                <select id="det-sector" disabled={guardando} value={c.sectorActualId} onChange={(e) => cambiar("sectorActualId", Number(e.target.value))}>
-                  {catalogos.sectores.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.nombre}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              {perfil === "titular" && (
-                <div className="form-row">
-                  <label htmlFor="det-responsable">Abogado responsable</label>
-                  <select
-                    id="det-responsable"
-                    disabled={guardando}
-                    value={c.abogadoResponsableId}
-                    onChange={(e) => cambiar("abogadoResponsableId", e.target.value)}
-                  >
-                    {equipo
-                      .filter((m) => m.rol === "abogado")
-                      .map((m) => (
-                        <option key={m.id} value={m.id}>
-                          {m.email}
-                        </option>
-                      ))}
-                  </select>
-                </div>
-              )}
-            </div>
-            )}
-          </>
-        )}
-
-        <p className="subhead">📅 Audiencias del caso</p>
-        {audiencias.error ? <ErrorBox error={audiencias.error} onRetry={audiencias.reload} /> : null}
-        {audiencias.data?.length === 0 && <p className="small muted">Sin audiencias agendadas.</p>}
-        {audiencias.data?.map((a, i) => (
-          <div key={a.id} className="timeline-item">
-            <div className="timeline-title">
-              S{i + 1} · {fmtDate(a.fecha)} {fmtHora(a.hora)} <TipoBadge nombre={a.tipoNombre} color={a.tipoColor} />{" "}
-              <AbogadoTag email={a.abogadoEmail} /> <span className={`estado-badge estado-${a.estado}`}>{a.estado}</span>
-            </div>
-            {a.notasInternas && <div className="small muted">{a.notasInternas}</div>}
-          </div>
+    <div className="bulk-bar" role="region" aria-label="Acciones sobre la selección">
+      <span className="bulk-bar__count num">
+        {ids.length} seleccionada{ids.length === 1 ? "" : "s"}
+      </span>
+      <label className="sr-only" htmlFor="bulk-destino">
+        Reasignar responsable a
+      </label>
+      <select id="bulk-destino" value={destino} onChange={(e) => setDestino(e.target.value)}>
+        <option value="">Reasignar responsable a…</option>
+        {abogados.map((m) => (
+          <option key={m.id} value={m.id}>
+            {nombreDe(m.email)}
+          </option>
         ))}
-        {c && (
-          <button type="button" className="btn-sm primary" onClick={() => setAgendando(true)}>
-            ➕ Agendar próxima audiencia
-          </button>
-        )}
-
-        <p className="subhead">📝 Bitácora</p>
-        {bitacora.error ? <ErrorBox error={bitacora.error} onRetry={bitacora.reload} /> : null}
-        <div className="bitacora">
-          {bitacora.data?.map((b) => (
-            <div key={b.id} className="bitacora-item">
-              <strong>{b.usuarioEmail ?? "sistema"}</strong> · <span className="muted">{fmtDateTime(b.fecha)}</span>
-              <br />
-              {describirAccion(b.accionRealizada, b.metadata)}
-            </div>
-          ))}
-        </div>
-      </Modal>
-      {agendando && c && (
-        <AudienciaForm
-          carpeta={c}
-          onClose={() => setAgendando(false)}
-          onSaved={() => {
-            setAgendando(false);
-            reloadAll();
-          }}
-        />
+      </select>
+      <Button size="sm" variant="primary" icon={UserRoundCog} disabled={!destino || guardando} onClick={reasignar}>
+        {guardando ? "Reasignando…" : "Reasignar"}
+      </Button>
+      <Button size="sm" variant="ghost" onClick={onCancelar}>
+        Cancelar
+      </Button>
+      {error && (
+        <p className="bulk-bar__error" role="alert">
+          {error}
+        </p>
       )}
-    </>
+    </div>
   );
 }
