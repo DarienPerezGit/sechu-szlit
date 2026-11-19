@@ -6,6 +6,8 @@ import {
   puedeEditarAudiencia,
   puedeEditarCarpeta,
   puedeReasignarAudiencia,
+  puedeReasignarCarpeta,
+  puedeTrabajarEnCarpeta,
   puedeVerCarpeta,
 } from "./ui";
 
@@ -50,5 +52,15 @@ describe("reglas de pantalla por perfil (espejo de la API)", () => {
     expect(puedeReasignarAudiencia(ctx("titular"))).toBe(true);
     expect(agendaPara(ctx("abogado")).map((m) => m.id)).toEqual([YO]);
     expect(agendaPara(ctx("asistente")).map((m) => m.id)).toEqual([YO, OTRO]);
+  });
+
+  it("agenda y vincula actas quien procura la carpeta; reasignarla es solo del titular", () => {
+    expect(puedeTrabajarEnCarpeta(ctx("asistente"), { abogadoResponsableId: OTRO })).toBe(true);
+    expect(puedeTrabajarEnCarpeta(ctx("titular"), { abogadoResponsableId: OTRO })).toBe(true);
+    expect(puedeTrabajarEnCarpeta(ctx("abogado"), { abogadoResponsableId: YO })).toBe(true);
+    expect(puedeTrabajarEnCarpeta(ctx("abogado"), { abogadoResponsableId: OTRO })).toBe(false);
+    expect(puedeReasignarCarpeta(ctx("titular"))).toBe(true);
+    expect(puedeReasignarCarpeta(ctx("abogado"))).toBe(false);
+    expect(puedeReasignarCarpeta(ctx("asistente"))).toBe(false);
   });
 });

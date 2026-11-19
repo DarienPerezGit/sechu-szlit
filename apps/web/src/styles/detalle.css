@@ -1,0 +1,99 @@
+/* ================= Detalle de carpeta (panel lateral y página) ================= */
+.detalle { display: flex; flex-direction: column; gap: 16px; }
+.detalle__meta { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 13px; color: var(--text-2); }
+.detalle__sep { color: var(--text-3); }
+.detalle__cargo { display: inline-flex; align-items: center; gap: 6px; }
+.detalle__panel { min-height: 160px; }
+.detalle .tabs--underline { gap: 18px; }
+.detalle .tab .icon { color: currentColor; }
+
+.peek__title .caratula--lg .caratula__titulo { font-size: 18px; white-space: normal; }
+
+/* ---------- Página completa ---------- */
+.carpeta-pagina { max-width: 920px; }
+.volver {
+  display: inline-flex; align-items: center; gap: 6px;
+  margin-bottom: 12px;
+  font-size: 13px; color: var(--text-3); text-decoration: none;
+  border-radius: 4px;
+}
+.volver:hover { color: var(--text); }
+.carpeta-pagina__head { margin-bottom: 16px; }
+.carpeta-pagina__titulo { font-size: inherit; font-weight: inherit; }
+.carpeta-pagina__titulo .caratula__titulo { font-size: var(--fs-title); letter-spacing: -0.02em; white-space: normal; }
+
+/* ---------- Resumen ---------- */
+.resumen { display: flex; flex-direction: column; gap: 20px; }
+.resumen__contexto {
+  padding: 10px 12px;
+  font-size: 13px; color: var(--text-2);
+  background: var(--canvas);
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+}
+.dl { display: grid; grid-template-columns: 160px 1fr; gap: 0; margin: 0; font-size: var(--fs-table); }
+.dl dt, .dl dd { margin: 0; padding: 10px 0; border-bottom: 1px solid var(--border); }
+.dl dt { color: var(--text-3); }
+.dl dd { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
+.dl dt:last-of-type, .dl dd:last-of-type { border-bottom: 0; }
+@media (max-width: 767px) {
+  .dl { grid-template-columns: 1fr; }
+  .dl dt { padding-bottom: 0; border-bottom: 0; font-size: 12px; }
+  .dl dd { padding-top: 2px; }
+}
+
+/* ---------- Listas de audiencias y actas ---------- */
+.lista-detalle { display: flex; flex-direction: column; gap: 12px; }
+.lista-detalle__acciones { display: flex; justify-content: flex-end; }
+.items { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; }
+.item { display: flex; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+.item:last-child { border-bottom: 0; }
+.item__cuerpo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.item__linea { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: var(--fs-table); }
+.item__meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 12px; color: var(--text-3); }
+.item__notas { font-size: 13px; color: var(--text-2); }
+.item__icono {
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  width: 40px; height: 40px;
+  color: var(--text-3); background: var(--subtle);
+  border-radius: var(--r-card);
+}
+
+/* Badge de fecha (ref. 6) */
+.fecha-bloque {
+  display: inline-flex; flex-direction: column; align-items: center; justify-content: center; flex-shrink: 0;
+  width: 44px; height: 44px; overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+}
+.fecha-bloque__mes { width: 100%; text-align: center; font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-3); background: var(--canvas); border-bottom: 1px solid var(--border); line-height: 16px; }
+.fecha-bloque__dia { font-size: 16px; font-weight: 600; line-height: 26px; }
+
+/* ---------- Historial (bitácora) ---------- */
+.timeline { margin: 0; padding: 0; list-style: none; }
+.timeline__item { position: relative; display: flex; gap: 12px; padding: 0 0 18px; font-size: var(--fs-table); }
+.timeline__item::before {
+  content: ""; position: absolute; left: 11.5px; top: 28px; bottom: 4px;
+  width: 1px; background: var(--border);
+}
+.timeline__item:last-child::before { display: none; }
+.timeline__cuerpo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; padding-top: 2px; }
+.timeline__meta { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-3); }
+
+/* Chip del tipo de evento (tinte suave, ref. 2) */
+.evento-chip {
+  display: inline-flex; align-items: center;
+  padding: 0 7px;
+  font-size: 11px; font-weight: 500; line-height: 18px;
+  border: 1px solid; border-radius: var(--r-control);
+}
+.evento-chip--acta { background: var(--t-seclo-bg); border-color: var(--t-seclo-border); color: var(--t-seclo); }
+.evento-chip--audiencia { background: var(--t-judicial-bg); border-color: var(--t-judicial-border); color: var(--t-judicial); }
+.evento-chip--carpeta { background: var(--neutral-bg); border-color: var(--neutral-border); color: var(--neutral); }
+.evento-chip--alta { background: var(--t-comunicacion-bg); border-color: var(--t-comunicacion-border); color: var(--t-comunicacion); }
+
+.form__contexto { padding: 10px 12px; background: var(--canvas); border: 1px solid var(--border); border-radius: var(--r-card); }
+.muted { color: var(--text-3); }
+
+@media (max-width: 767px) { .detalle .tabs--underline { gap: 14px; } }

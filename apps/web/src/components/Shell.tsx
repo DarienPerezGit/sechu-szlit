@@ -24,6 +24,7 @@ import { hrefDe, navegar, useRuta, type Seccion } from "../lib/router";
 import { SECTORES_PIPELINE } from "../lib/tonos";
 import { ActasView } from "../views/ActasView";
 import { CalendarioView } from "../views/CalendarioView";
+import { CarpetaPagina } from "../views/CarpetaDetalle";
 import { CarpetasView } from "../views/CarpetasView";
 import { EquipoView } from "../views/EquipoView";
 import { InicioView } from "../views/InicioView";
@@ -251,11 +252,9 @@ export function Shell({ user, onLogout }: { user: MeUser; onLogout: () => void }
             <AppContext.Provider value={ctx}>
               <CarpetasContext.Provider value={carpetasCtx}>
                 {seccion === "inicio" && <InicioView irA={(s) => navegar(hrefDe(s))} />}
-                {seccion === "carpetas" && (
-                  <CarpetasView
-                    sectorCodigo={sectorActivo}
-                    abrirId={ruta.query.get("abrir") ?? ruta.carpetaId ?? null}
-                  />
+                {seccion === "carpetas" && ruta.carpetaId && <CarpetaPagina key={ruta.carpetaId} id={ruta.carpetaId} />}
+                {seccion === "carpetas" && !ruta.carpetaId && (
+                  <CarpetasView sectorCodigo={sectorActivo} abrirId={ruta.query.get("abrir")} />
                 )}
                 {seccion === "calendario" && <CalendarioView />}
                 {seccion === "actas" && <ActasView />}

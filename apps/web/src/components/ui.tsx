@@ -27,6 +27,18 @@ export const puedeEditarCarpeta = (
   carpeta: Pick<Carpeta, "abogadoResponsableId">,
 ) => ctx.perfil === "titular" || (ctx.perfil === "abogado" && carpeta.abogadoResponsableId === ctx.userId);
 
+/**
+ * Procuración sobre una carpeta (agendar audiencias, vincular actas):
+ * el asistente, el titular y el abogado responsable.
+ */
+export const puedeTrabajarEnCarpeta = (
+  ctx: Pick<AppContextValue, "perfil" | "userId">,
+  carpeta: Pick<Carpeta, "abogadoResponsableId">,
+) => ctx.perfil === "asistente" || ctx.perfil === "titular" || (ctx.perfil === "abogado" && carpeta.abogadoResponsableId === ctx.userId);
+
+/** Reasignar el responsable de una carpeta: solo el titular. */
+export const puedeReasignarCarpeta = (ctx: Pick<AppContextValue, "perfil">) => ctx.perfil === "titular";
+
 /** El abogado común abre solo sus carpetas; puede asistir a audiencias de un colega sin poder abrirlas. */
 export const puedeVerCarpeta = (
   ctx: Pick<AppContextValue, "perfil" | "userId">,

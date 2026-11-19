@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from "react";
 import { crearAudiencia, type Carpeta } from "../lib/domain";
 import { toYmd } from "../lib/format";
+import { nombreDe } from "../lib/persona";
+import { Button, Caratula } from "./primitives";
 import { Modal, agendaPara, errorMessage, useApp } from "./ui";
 
 /**
@@ -59,31 +61,34 @@ export function AudienciaForm({
 
   return (
     <Modal
-      title={carpeta ? `Agendar audiencia · ${carpeta.caratula}` : "Nueva audiencia"}
+      title={carpeta ? "Agendar audiencia" : "Nueva audiencia"}
       onClose={onClose}
       footer={
         <>
-          <button type="button" onClick={onClose}>
-            Cancelar
-          </button>
-          <button type="submit" form="form-audiencia" className="primary" disabled={saving || !fecha || !abogadoId}>
+          <Button onClick={onClose}>Cancelar</Button>
+          <Button type="submit" form="form-audiencia" variant="primary" disabled={saving || !fecha || !abogadoId}>
             {saving ? "Guardando…" : "Agendar"}
-          </button>
+          </Button>
         </>
       }
     >
-      <form id="form-audiencia" onSubmit={submit}>
-        {error && <div className="error-box">{error}</div>}
-        <div className="form-grid-2">
-          <div className="form-row">
+      <form id="form-audiencia" className="form" onSubmit={submit}>
+        {carpeta && (
+          <div className="form__contexto">
+            <Caratula caratula={carpeta.caratula} expediente={carpeta.expediente} size="sm" />
+          </div>
+        )}
+        {error && <div className="notice notice--error">{error}</div>}
+        <div className="form-grid">
+          <div className="field">
             <label htmlFor="aud-fecha">Fecha</label>
             <input id="aud-fecha" type="date" required value={fecha} onChange={(e) => setFecha(e.target.value)} />
           </div>
-          <div className="form-row">
+          <div className="field">
             <label htmlFor="aud-hora">Hora</label>
             <input id="aud-hora" type="time" required value={hora} onChange={(e) => setHora(e.target.value)} />
           </div>
-          <div className="form-row">
+          <div className="field">
             <label htmlFor="aud-tipo">Tipo</label>
             <select id="aud-tipo" value={tipoId} onChange={(e) => setTipoId(Number(e.target.value))}>
               {catalogos.tiposAudiencia.map((t) => (
@@ -93,19 +98,19 @@ export function AudienciaForm({
               ))}
             </select>
           </div>
-          <div className="form-row">
-            <label htmlFor="aud-abogado">Abogado/a</label>
+          <div className="field">
+            <label htmlFor="aud-abogado">Abogado</label>
             <select id="aud-abogado" required value={abogadoId} onChange={(e) => setAbogadoId(e.target.value)}>
               {equipo.map((m) => (
                 <option key={m.id} value={m.id}>
-                  {m.email}
+                  {nombreDe(m.email)}
                 </option>
               ))}
             </select>
           </div>
         </div>
         {!carpeta && (
-          <div className="form-row">
+          <div className="field">
             <label htmlFor="aud-carpeta">Carpeta</label>
             <select id="aud-carpeta" value={carpetaId} onChange={(e) => setCarpetaId(e.target.value)}>
               <option value="">Sin carpeta (bloquear fecha, se vincula después)</option>
@@ -117,11 +122,11 @@ export function AudienciaForm({
             </select>
           </div>
         )}
-        <div className="form-row">
+        <div className="field">
           <label htmlFor="aud-link">Link de reunión (opcional)</label>
           <input id="aud-link" type="url" placeholder="https://meet.google.com/…" value={link} onChange={(e) => setLink(e.target.value)} />
         </div>
-        <div className="form-row">
+        <div className="field">
           <label htmlFor="aud-notas">Notas internas (opcional)</label>
           <textarea id="aud-notas" rows={2} value={notas} onChange={(e) => setNotas(e.target.value)} />
         </div>
