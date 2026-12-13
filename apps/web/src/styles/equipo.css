@@ -1,0 +1,11 @@
+/* ================= Equipo (solo titular) ================= */
+.equipo { display: flex; flex-direction: column; gap: 12px; }
+.equipo .toolbar { align-items: center; }
+.data-table--estatica tbody tr { cursor: default; }
+.data-table tr.is-inactivo td { color: var(--text-3); }
+.integrante { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.integrante__email { padding-left: 40px; font-size: 12px; color: var(--text-3); }
+.col-select select { width: auto; min-width: 160px; min-height: 32px; padding-top: 4px; padding-bottom: 4px; font-size: 13px; }
+.equipo-card { gap: 12px; }
+.equipo-card__acciones { display: flex; gap: 8px; }
+.equipo-card__acciones select { flex: 1; }

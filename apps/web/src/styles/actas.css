@@ -1,0 +1,42 @@
+/* ================= Actas (refs. 7 y 5) ================= */
+.actas { display: flex; flex-direction: column; gap: 12px; }
+.toolbar--tabs { align-items: flex-end; border-bottom: 1px solid var(--border); padding-top: 0; }
+.toolbar--tabs .tabs--underline { border-bottom: 0; }
+.toolbar--tabs > .btn { margin-bottom: 8px; }
+.ayuda { font-size: 13px; color: var(--text-3); }
+.col-accion { width: 1%; white-space: nowrap; text-align: right; }
+.fila-acta td { white-space: nowrap; }
+.acta-card { gap: 12px; }
+.acta-card > .btn { align-self: flex-start; }
+
+/* ---------- Panel de vinculación ---------- */
+.vincular { display: flex; flex-direction: column; gap: 16px; }
+.vincular__acta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 14px; font-weight: 500; }
+.vincular__grupo { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.vincular__grupo legend { margin-bottom: 8px; padding: 0; }
+.buscador { display: flex; align-items: center; gap: 8px; padding-left: 10px; color: var(--text-3); background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--r-control); }
+.buscador:focus-within { border-color: var(--text); box-shadow: 0 0 0 3px rgba(24, 24, 27, 0.08); }
+.buscador input { border: 0; box-shadow: none !important; padding-left: 0; background: transparent; }
+.opciones { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; max-height: 320px; overflow-y: auto; }
+.opciones__vacio { padding: 16px; font-size: 13px; color: var(--text-3); text-align: center; }
+.opcion {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+  cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out);
+}
+.opcion:hover { background: var(--canvas); }
+.opcion.is-sel { border-color: var(--text); background: var(--canvas); }
+.opcion input { width: 16px; height: 16px; margin: 0; flex-shrink: 0; accent-color: var(--primary); }
+.opcion .caratula { flex: 1; }
+.opcion .caratula__titulo { white-space: normal; }
+.badge-sugerida {
+  flex-shrink: 0;
+  padding: 0 8px;
+  font-size: 11px; font-weight: 500; line-height: 20px;
+  color: var(--tramite); background: var(--tramite-bg);
+  border: 1px solid var(--tramite-border);
+  border-radius: var(--r-pill);
+}

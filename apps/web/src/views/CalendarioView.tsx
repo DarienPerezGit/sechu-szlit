@@ -1,378 +1,147 @@
 import { useMemo, useState } from "react";
-import {
-  actualizarAudiencia,
-  fetchAudienciasRango,
-  fetchCarpetas,
-  vincularAudiencia,
-  type Audiencia,
-  type CambiosAudiencia,
-} from "../lib/domain";
-import { alias, capitalize, fmtDateLong, fmtHora, toYmd } from "../lib/format";
+import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
+import { etiquetaRango, mesCorto, moverCursor, rangoVista, type VistaCal } from "../lib/calendario";
+import { fetchAudienciasRango, type Audiencia } from "../lib/domain";
+import { capitalize, toYmd } from "../lib/format";
 import { AudienciaForm } from "../components/AudienciaForm";
-import {
-  AbogadoTag,
-  ErrorBox,
-  Modal,
-  TipoBadge,
-  errorMessage,
-  puedeEditarAudiencia,
-  puedeReasignarAudiencia,
-  puedeVerCarpeta,
-  useApp,
-  useAsync,
-} from "../components/ui";
-import { CarpetaDetalle } from "./CarpetasView";
+import { useCarpetas } from "../components/carpetas-context";
+import { Button, IconButton, Segmented } from "../components/primitives";
+import { ErrorBox, Loading, puedeReasignarAudiencia, useApp, useAsync } from "../components/ui";
+import { InteraccionesAudiencia } from "./calendario/EventoPopover";
+import { Agenda, GrillaHoras, GrillaMes } from "./calendario/Grillas";
+import { Calendarios, MiniMes, ProximasAudiencias } from "./calendario/PanelCalendario";
 
-const DIAS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
+const VISTAS: { id: VistaCal; label: string }[] = [
+  { id: "agenda", label: "Agenda" },
+  { id: "dia", label: "Día" },
+  { id: "semana", label: "Semana" },
+  { id: "mes", label: "Mes" },
+];
 
-/** Primer lunes de la grilla de 6 semanas que contiene el mes. */
-function gridStart(month: Date): Date {
-  const first = new Date(month.getFullYear(), month.getMonth(), 1);
-  const offset = (first.getDay() + 6) % 7;
-  return new Date(first.getFullYear(), first.getMonth(), 1 - offset);
+const sumarDias = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+
+/** Arranca en un día hábil: si hoy es sábado o domingo, la semana que viene. */
+function hoyHabil(): Date {
+  const d = new Date();
+  if (d.getDay() === 6) return sumarDias(d, 2);
+  if (d.getDay() === 0) return sumarDias(d, 1);
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate());
 }
 
 export function CalendarioView() {
-  const { catalogos } = useApp();
-  const [month, setMonth] = useState(() => {
-    const now = new Date();
-    return new Date(now.getFullYear(), now.getMonth(), 1);
-  });
-  const [diaAbierto, setDiaAbierto] = useState<string | null>(null);
-  const [nuevaEn, setNuevaEn] = useState<string | null>(null);
-  const [carpetaAbierta, setCarpetaAbierta] = useState<string | null>(null);
+  const app = useApp();
+  const { equipo } = app;
+  const { carpetas } = useCarpetas();
+  const [vista, setVista] = useState<VistaCal>("semana");
+  const [cursor, setCursor] = useState(hoyHabil);
+  const [mesMini, setMesMini] = useState(() => new Date(cursor.getFullYear(), cursor.getMonth(), 1));
+  const filtraPorAbogado = puedeReasignarAudiencia(app); // titular y asistente ven la agenda de todos
+  const abogados = useMemo(() => equipo.filter((m) => m.rol === "abogado"), [equipo]);
+  const [visibles, setVisibles] = useState<Set<string>>(() => new Set(abogados.map((m) => m.id)));
 
-  const dias = useMemo(() => {
-    const start = gridStart(month);
-    return Array.from({ length: 42 }, (_, i) => new Date(start.getFullYear(), start.getMonth(), start.getDate() + i));
-  }, [month]);
-  const desde = toYmd(dias[0]);
-  const hasta = toYmd(dias[41]);
-
-  const audiencias = useAsync(() => fetchAudienciasRango(desde, hasta), [desde, hasta]);
-  const carpetas = useAsync(fetchCarpetas, []);
-
-  const porDia = useMemo(() => {
-    const map = new Map<string, Audiencia[]>();
-    for (const a of audiencias.data ?? []) {
-      const list = map.get(a.fecha) ?? [];
-      list.push(a);
-      map.set(a.fecha, list);
-    }
-    return map;
-  }, [audiencias.data]);
-
+  const rango = useMemo(() => rangoVista(vista, cursor), [vista, cursor]);
+  const audiencias = useAsync(() => fetchAudienciasRango(rango.desde, rango.hasta), [rango.desde, rango.hasta]);
   const hoy = toYmd(new Date());
-  const label = capitalize(month.toLocaleDateString("es-AR", { month: "long", year: "numeric" }));
-  const mover = (delta: number) => setMonth((m) => new Date(m.getFullYear(), m.getMonth() + delta, 1));
+  const enUnMes = toYmd(sumarDias(new Date(), 30));
+  const proximas = useAsync(() => fetchAudienciasRango(hoy, enUnMes), [hoy, enUnMes]);
+  const rangoMini = useMemo(() => rangoVista("mes", mesMini), [mesMini]);
+  const mini = useAsync(() => fetchAudienciasRango(rangoMini.desde, rangoMini.hasta), [rangoMini.desde, rangoMini.hasta]);
+
+  const [abierto, setAbierto] = useState<{ audiencia: Audiencia; anchor: HTMLElement } | null>(null);
+  const [nueva, setNueva] = useState(false);
+
+  const conocidos = useMemo(() => new Set(abogados.map((m) => m.id)), [abogados]);
+  const filtrar = (lista: Audiencia[] | undefined) =>
+    (lista ?? []).filter((a) => !filtraPorAbogado || !conocidos.has(a.abogadoId) || visibles.has(a.abogadoId));
+
+  const recargar = () => {
+    audiencias.reload();
+    proximas.reload();
+    mini.reload();
+  };
+
+  const irA = (d: Date) => {
+    setCursor(d);
+    setMesMini(new Date(d.getFullYear(), d.getMonth(), 1));
+  };
+  const mover = (delta: number) => irA(moverCursor(vista, cursor, delta));
+  const verDia = (d: Date) => {
+    // Desde el mes o el mini calendario, un sábado o domingo abre su semana.
+    if (vista === "mes" || vista === "agenda") setVista(d.getDay() === 0 || d.getDay() === 6 ? "semana" : "dia");
+    irA(d);
+  };
+
+  const abrirEvento = (audiencia: Audiencia, anchor: HTMLElement) => setAbierto({ audiencia, anchor });
+  const titulo = capitalize(cursor.toLocaleDateString("es-AR", { month: "long", year: "numeric" }));
+  const hoyD = new Date();
+  const seleccion = new Set(vista === "mes" || vista === "agenda" ? [] : rango.dias.map(toYmd));
+  const conAudiencias = new Set(filtrar(mini.data).map((a) => a.fecha));
+  const unidad = vista === "dia" ? "día" : vista === "semana" ? "semana" : "mes";
 
   return (
-    <section aria-label="Calendario">
-      <div className="cal-controls">
-        <div className="cal-nav">
-          <button type="button" onClick={() => mover(-1)} aria-label="Mes anterior">
-            ‹
-          </button>
-          <span className="cal-label">{label}</span>
-          <button type="button" onClick={() => mover(1)} aria-label="Mes siguiente">
-            ›
-          </button>
+    <section aria-label="Calendario" className="calendario">
+      <div className="calendario__main">
+        <div className="cal-card">
+          <header className="cal-head">
+            <div className="cal-head__fecha">
+              <span className="fecha-badge" aria-hidden="true">
+                <span className="fecha-badge__mes">{mesCorto(hoyD)}</span>
+                <span className="fecha-badge__dia num">{hoyD.getDate()}</span>
+              </span>
+              <div>
+                <h2 className="cal-head__titulo">{titulo}</h2>
+                <p className="cal-head__rango num" aria-live="polite">
+                  {etiquetaRango(rango.dias)}
+                </p>
+              </div>
+            </div>
+            <div className="cal-head__ctrl">
+              <div className="btn-group-unido" role="group" aria-label="Navegar">
+                <IconButton icon={ChevronLeft} variant="secondary" label={`${capitalize(unidad)} anterior`} onClick={() => mover(-1)} />
+                <Button onClick={() => irA(hoyHabil())}>Hoy</Button>
+                <IconButton icon={ChevronRight} variant="secondary" label={`${capitalize(unidad)} siguiente`} onClick={() => mover(1)} />
+              </div>
+              <Segmented label="Vista del calendario" items={VISTAS} value={vista} onChange={setVista} />
+              <Button variant="primary" icon={Plus} onClick={() => setNueva(true)}>
+                Nueva audiencia
+              </Button>
+            </div>
+          </header>
+
+          {audiencias.error ? <ErrorBox error={audiencias.error} onRetry={audiencias.reload} /> : null}
+          {!audiencias.data && !audiencias.error && <Loading />}
+          {audiencias.data && (
+            <div className="cal-body" aria-busy={audiencias.loading}>
+              {(vista === "semana" || vista === "dia") && (
+                <GrillaHoras dias={rango.dias} audiencias={filtrar(audiencias.data)} onAbrir={abrirEvento} />
+              )}
+              {vista === "mes" && (
+                <GrillaMes dias={rango.dias} mes={cursor.getMonth()} audiencias={filtrar(audiencias.data)} onAbrir={abrirEvento} onDia={verDia} />
+              )}
+              {vista === "agenda" && <Agenda audiencias={filtrar(audiencias.data)} onAbrir={abrirEvento} />}
+            </div>
+          )}
         </div>
-        <div className="row-flex">
-          <button
-            type="button"
-            onClick={() => {
-              const now = new Date();
-              setMonth(new Date(now.getFullYear(), now.getMonth(), 1));
-            }}
-          >
-            Hoy
-          </button>
-          <button type="button" className="primary" onClick={() => setNuevaEn(hoy)}>
-            ➕ Nueva audiencia
-          </button>
-        </div>
       </div>
 
-      <div className="leyenda">
-        Tipos:{" "}
-        {catalogos.tiposAudiencia.map((t) => (
-          <span key={t.id} className="leyenda-item">
-            <span className="color-dot" style={{ background: t.color ?? "#6b6b66" }} />
-            {t.nombre}
-          </span>
-        ))}
-      </div>
+      <aside className="calendario__panel" aria-label="Panel del calendario">
+        <MiniMes mes={mesMini} onMes={setMesMini} seleccion={seleccion} conAudiencias={conAudiencias} onDia={verDia} />
+        <ProximasAudiencias audiencias={filtrar(proximas.data)} onAbrir={abrirEvento} />
+        {filtraPorAbogado && abogados.length > 1 && <Calendarios abogados={abogados} visibles={visibles} onCambio={setVisibles} />}
+      </aside>
 
-      {audiencias.error ? <ErrorBox error={audiencias.error} onRetry={audiencias.reload} /> : null}
-
-      <div className="calendar-grid" aria-busy={audiencias.loading}>
-        {DIAS.map((d) => (
-          <div key={d} className="cal-header-day">
-            {d}
-          </div>
-        ))}
-        {dias.map((d) => {
-          const ymd = toYmd(d);
-          const list = porDia.get(ymd) ?? [];
-          const otherMonth = d.getMonth() !== month.getMonth();
-          return (
-            <button
-              type="button"
-              key={ymd}
-              className={`cal-day${otherMonth ? " other-month" : ""}${ymd === hoy ? " today" : ""}`}
-              onClick={() => setDiaAbierto(ymd)}
-              aria-label={`${fmtDateLong(ymd)}: ${list.length} audiencias`}
-            >
-              <div className="day-num">{d.getDate()}</div>
-              {list.slice(0, 3).map((a) => (
-                <div key={a.id} className="aud-chip" style={{ background: a.tipoColor ?? "#6b6b66" }}>
-                  {fmtHora(a.hora)} {a.caratula ? a.caratula.split(/ c\//i)[0].slice(0, 20) : "Sin carpeta"}
-                </div>
-              ))}
-              {list.length > 3 && <div className="small muted">+{list.length - 3} más</div>}
-            </button>
-          );
-        })}
-      </div>
-
-      {diaAbierto && (
-        <Modal
-          title={fmtDateLong(diaAbierto)}
-          onClose={() => setDiaAbierto(null)}
-          footer={
-            <button type="button" className="primary" onClick={() => setNuevaEn(diaAbierto)}>
-              ➕ Agregar audiencia
-            </button>
-          }
-        >
-          {(porDia.get(diaAbierto) ?? []).length === 0 && <div className="empty">No hay audiencias este día</div>}
-          {(porDia.get(diaAbierto) ?? []).map((a) => (
-            <AudienciaCard
-              key={a.id}
-              audiencia={a}
-              carpetas={carpetas.data ?? []}
-              onAbrirCarpeta={setCarpetaAbierta}
-              onChanged={audiencias.reload}
-            />
-          ))}
-        </Modal>
-      )}
-
-      {nuevaEn && (
+      <InteraccionesAudiencia abierto={abierto} onCerrar={() => setAbierto(null)} onCambio={recargar} />
+      {nueva && (
         <AudienciaForm
-          fechaInicial={nuevaEn}
-          carpetas={carpetas.data ?? []}
-          onClose={() => setNuevaEn(null)}
+          fechaInicial={vista === "dia" ? toYmd(cursor) : undefined}
+          carpetas={carpetas ?? []}
+          onClose={() => setNueva(false)}
           onSaved={() => {
-            setNuevaEn(null);
-            audiencias.reload();
-          }}
-        />
-      )}
-
-      {carpetaAbierta && (
-        <CarpetaDetalle
-          id={carpetaAbierta}
-          onClose={() => {
-            setCarpetaAbierta(null);
-            audiencias.reload();
+            setNueva(false);
+            recargar();
           }}
         />
       )}
     </section>
-  );
-}
-
-function AudienciaCard({
-  audiencia: a,
-  carpetas,
-  onAbrirCarpeta,
-  onChanged,
-}: {
-  audiencia: Audiencia;
-  carpetas: { id: string; caratula: string; expediente: string }[];
-  onAbrirCarpeta: (id: string) => void;
-  onChanged: () => void;
-}) {
-  const app = useApp();
-  const { toast, equipo } = app;
-  const [carpetaId, setCarpetaId] = useState("");
-  const [editando, setEditando] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
-
-  const pendiente = a.estado === "pendiente";
-  const editable = pendiente && puedeEditarAudiencia(app, a);
-  const reasignable = puedeReasignarAudiencia(app);
-  const abreCarpeta = a.carpetaId !== null && puedeVerCarpeta(app, { abogadoResponsableId: a.carpetaAbogadoResponsableId });
-  const responsable = equipo.find((m) => m.id === a.carpetaAbogadoResponsableId);
-
-  async function vincular() {
-    setSaving(true);
-    setError(null);
-    try {
-      await vincularAudiencia(a.id, carpetaId);
-      toast("Audiencia vinculada a la carpeta");
-      onChanged();
-    } catch (err) {
-      setError(errorMessage(err));
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  return (
-    <div className="aud-card">
-      <div className="card-row">
-        <div className="card-main">
-          <p className="card-title">{a.caratula ?? "Sin carpeta asignada"}</p>
-          <p className="card-meta">
-            <TipoBadge nombre={a.tipoNombre} color={a.tipoColor} /> <AbogadoTag email={a.abogadoEmail} />
-            {a.expediente && <> · Expte. {a.expediente}</>} · {fmtHora(a.hora)}
-          </p>
-          {a.linkReunion && (
-            <p className="card-meta">
-              🔗{" "}
-              <a href={a.linkReunion} target="_blank" rel="noopener noreferrer">
-                {a.linkReunion.slice(0, 60)}
-              </a>
-            </p>
-          )}
-          {a.notasInternas && <p className="card-meta">{a.notasInternas}</p>}
-        </div>
-        <span className={`estado-badge estado-${a.estado}`}>{a.estado}</span>
-      </div>
-      {error && <div className="error-box">{error}</div>}
-      {editando ? (
-        <EditarAudiencia
-          audiencia={a}
-          reasignable={reasignable}
-          onCancel={() => setEditando(false)}
-          onSaved={() => {
-            setEditando(false);
-            onChanged();
-          }}
-        />
-      ) : (
-        <div className="btn-group" style={{ marginTop: 8 }}>
-          {a.carpetaId &&
-            (abreCarpeta ? (
-              <button type="button" className="btn-sm" onClick={() => onAbrirCarpeta(a.carpetaId!)}>
-                📂 Abrir carpeta
-              </button>
-            ) : (
-              <span className="small muted">
-                Cubrís esta audiencia: la carpeta la lleva {responsable ? alias(responsable.email) : "otro abogado"} y
-                solo la abre su responsable.
-              </span>
-            ))}
-          {!a.carpetaId && (
-            <>
-              <select aria-label="Carpeta a vincular" value={carpetaId} onChange={(e) => setCarpetaId(e.target.value)} style={{ width: "auto", flex: 1 }}>
-                <option value="">Vincular a carpeta…</option>
-                {carpetas.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.caratula} · {c.expediente}
-                  </option>
-                ))}
-              </select>
-              <button type="button" className="btn-sm primary" disabled={!carpetaId || saving} onClick={vincular}>
-                Vincular
-              </button>
-            </>
-          )}
-          {editable && (
-            <button type="button" className="btn-sm" onClick={() => setEditando(true)}>
-              {reasignable ? "✏️ Reprogramar o reasignar" : "✏️ Reprogramar"}
-            </button>
-          )}
-        </div>
-      )}
-    </div>
-  );
-}
-
-/** Reprogramar (fecha, hora, notas) y, para el titular y procuración, reasignar a otro abogado. */
-function EditarAudiencia({
-  audiencia: a,
-  reasignable,
-  onCancel,
-  onSaved,
-}: {
-  audiencia: Audiencia;
-  reasignable: boolean;
-  onCancel: () => void;
-  onSaved: () => void;
-}) {
-  const { equipo, toast } = useApp();
-  const abogados = equipo.filter((m) => m.rol === "abogado");
-  const [fecha, setFecha] = useState(a.fecha);
-  const [hora, setHora] = useState(a.hora.slice(0, 5));
-  const [abogadoId, setAbogadoId] = useState(a.abogadoId);
-  const [notas, setNotas] = useState(a.notasInternas ?? "");
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  async function guardar() {
-    const cambios: CambiosAudiencia = {};
-    if (fecha !== a.fecha) cambios.fecha = fecha;
-    if (hora !== a.hora.slice(0, 5)) cambios.hora = hora;
-    if (reasignable && abogadoId !== a.abogadoId) cambios.abogadoId = abogadoId;
-    if (notas !== (a.notasInternas ?? "")) cambios.notasInternas = notas || null;
-    if (Object.keys(cambios).length === 0) {
-      onCancel();
-      return;
-    }
-    setSaving(true);
-    setError(null);
-    try {
-      await actualizarAudiencia(a.id, cambios);
-      toast(cambios.abogadoId ? "Audiencia reasignada" : "Audiencia actualizada");
-      onSaved();
-    } catch (err) {
-      setError(errorMessage(err));
-      setSaving(false);
-    }
-  }
-
-  return (
-    <div style={{ marginTop: 10 }}>
-      {error && <div className="error-box">{error}</div>}
-      <div className="form-grid-2">
-        <div className="form-row">
-          <label htmlFor={`ed-fecha-${a.id}`}>Fecha</label>
-          <input id={`ed-fecha-${a.id}`} type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} />
-        </div>
-        <div className="form-row">
-          <label htmlFor={`ed-hora-${a.id}`}>Hora</label>
-          <input id={`ed-hora-${a.id}`} type="time" value={hora} onChange={(e) => setHora(e.target.value)} />
-        </div>
-        {reasignable && (
-          <div className="form-row">
-            <label htmlFor={`ed-abogado-${a.id}`}>Asiste</label>
-            <select id={`ed-abogado-${a.id}`} value={abogadoId} onChange={(e) => setAbogadoId(e.target.value)}>
-              {abogados.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.email}
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
-        <div className="form-row">
-          <label htmlFor={`ed-notas-${a.id}`}>Notas internas</label>
-          <input id={`ed-notas-${a.id}`} type="text" value={notas} onChange={(e) => setNotas(e.target.value)} />
-        </div>
-      </div>
-      <div className="btn-group">
-        <button type="button" className="btn-sm" onClick={onCancel}>
-          Cancelar
-        </button>
-        <button type="button" className="btn-sm primary" disabled={saving || !fecha || !hora} onClick={guardar}>
-          {saving ? "Guardando…" : "Guardar cambios"}
-        </button>
-      </div>
-    </div>
   );
 }

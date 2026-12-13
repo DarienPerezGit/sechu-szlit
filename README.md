@@ -6,19 +6,59 @@ Sistema de gestión para estudios jurídicos laborales: unifica agenda de audien
 
 ## Quick start
 
+Requisitos: Node.js 20+, pnpm 9+ y un proyecto de Supabase (Auth + Postgres) o, para la base, Docker.
+
+### 1. Instalar y configurar
+
 ```bash
 git clone <repo> && cd sechub
 pnpm install
-# Configurá .env.local con DATABASE_URL y MIGRATION_DATABASE_URL (ver abajo)
-pnpm db:migrate
-pnpm dev
+cp .env.example .env.local              # backend (raíz)
+cp apps/web/.env.example apps/web/.env.local   # frontend
 ```
 
+Completá los valores (detalle en [Requisitos / setup local](#requisitos--setup-local)):
+
+| Archivo | Variables mínimas |
+| --- | --- |
+| `.env.local` (raíz) | `DATABASE_URL`, `MIGRATION_DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` |
+| `apps/web/.env.local` | `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` |
+
+Sin Supabase para la base: `pnpm docker:up` levanta Postgres local (usuario/clave/base `sechub`, ya coincide con `DATABASE_URL` de `.env.example`; apuntá también `MIGRATION_DATABASE_URL` ahí). La autenticación siempre requiere un proyecto de Supabase.
+
+### 2. Backend (API Fastify, puerto 3000)
+
+```bash
+pnpm db:migrate     # aplica las migraciones (usa MIGRATION_DATABASE_URL)
+pnpm dev            # API en http://localhost:3000, con recarga automática
+pnpm seed:demo      # opcional: datos de demo (necesita la API corriendo)
+```
+
+Verificación rápida: `pnpm smoke` (con la API arriba).
+
+### 3. Frontend (React + Vite, puerto 5173)
+
+En otra terminal:
+
+```bash
+pnpm --filter @sechub/web dev    # http://localhost:5173
+```
+
+Vite hace proxy de `/api/*` a `http://localhost:3000`, así que el backend tiene que estar corriendo. Iniciá sesión con un usuario de Supabase Auth vinculado a un `usuarios.supabase_user_id` (el seed de demo usa `admin@sechub.test`, ver `docs/demo-guion.md`).
+
+### Alternativa: todo en un solo puerto
+
+Fastify también sirve el frontend compilado desde `apps/web/dist`:
+
+```bash
+pnpm build && pnpm dev    # app completa en http://localhost:3000
+```
+
+Tests: `pnpm test` (ver [Tests](#tests)); solo frontend: `pnpm --filter @sechub/web test`.
+
+### Notas sobre migraciones
+
 `pnpm db:migrate` es la única autoridad de migraciones para desarrollo local, CI y administración, y requiere `MIGRATION_DATABASE_URL` (no usa `DATABASE_URL`). En modo normal, una base existente sin metadata de migraciones falla cerrada y no se adopta automáticamente. Para una base legacy/current verificada, ejecutá una sola vez `pnpm db:migrate -- --adopt-existing`: comprueba el manifiesto legacy versionado, adopta la metadata histórica 0000..0006 y aplica las migraciones pendientes, incluida la eliminación de `usuarios.role`; luego el modo normal queda como no-op.
-
-La app queda arriba en `http://localhost:3000` (Fastify sirviendo tanto la API REST en `/api/*` como el frontend estático).
-
-**Alternativa local con Docker** (sin Supabase): `docker compose up -d postgres`, copiar `.env.example` a `.env.local` y ajustar `DATABASE_URL` y `MIGRATION_DATABASE_URL`.
 
 ## Qué resuelve
 
