@@ -11,8 +11,12 @@ function setupPoolErrors(pool: Pool) {
 }
 
 export function createDatabase(connectionString: string): Database {
+  const isServerless = Boolean(process.env.VERCEL);
   const pool = new Pool({
     connectionString,
+    max: isServerless ? 3 : 10,
+    idleTimeoutMillis: isServerless ? 10_000 : 30_000,
+    connectionTimeoutMillis: 10_000,
   });
   setupPoolErrors(pool);
   return drizzle(pool, { schema });
